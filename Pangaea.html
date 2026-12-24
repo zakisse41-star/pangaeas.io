@@ -1,0 +1,1684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pangaea — The Supercontinental Trivia</title>
+    <!-- Pixel font from Google Fonts with crisp monospace fallback -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        /* Color tokens */
+        :root {
+            --parchment-base: #EADDC4;
+            --parchment-mid: #D5C3A1;
+            --parchment-dark: #C2AE8B;
+            --ink-espresso: #2F2016;
+            --ink-sepia: #5C4033;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--parchment-base);
+            font-family: 'Press Start 2P', monospace;
+        }
+
+        /* Layer 1: Base crumpled parchment canvas (fills entire viewport) */
+        #parchment-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            display: block;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        /* Layer 2: Hollowed-out pixelated world map outline canvas */
+        #map-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            display: block;
+            background: transparent;
+            pointer-events: none;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        /* Layer 3: Minimal pixelated title overlay */
+        .title-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 1.5rem;
+            pointer-events: none;
+            user-select: none;
+            /* soft clearing so the text stays readable over the map */
+            background: radial-gradient(ellipse min(94vw, 620px) 320px at center,
+                rgba(234, 221, 196, 0.94) 0%, rgba(234, 221, 196, 0.82) 55%, transparent 100%);
+        }
+
+        .title-text {
+            font-size: clamp(2rem, 6.5vw, 4.75rem);
+            line-height: 1.15;
+            letter-spacing: 0.14em;
+            color: var(--ink-espresso);
+            text-shadow:
+                4px 4px 0 rgba(234, 221, 196, 0.92),
+                6px 6px 0 rgba(92, 64, 51, 0.25);
+            margin-bottom: 1.1rem;
+        }
+
+        .subtitle-row {
+            display: flex;
+            align-items: center;
+            gap: 0.9rem;
+        }
+
+        .pixel-dash {
+            width: clamp(18px, 4vw, 40px);
+            height: 4px;
+            background-color: var(--ink-sepia);
+            opacity: 0.72;
+        }
+
+        .subtitle-text {
+            font-size: clamp(0.62rem, 1.5vw, 0.95rem);
+            letter-spacing: 0.24em;
+            color: var(--ink-espresso);
+            opacity: 0.92;
+            text-shadow: 2px 2px 0 rgba(234, 221, 196, 0.9);
+        }
+
+        .tagline-text {
+            font-size: clamp(0.48rem, 1.05vw, 0.68rem);
+            line-height: 1.9;
+            letter-spacing: 0.12em;
+            color: var(--ink-sepia);
+            opacity: 0.9;
+            max-width: 680px;
+            margin-top: 1.15rem;
+            text-shadow: 2px 2px 0 rgba(234, 221, 196, 0.9);
+        }
+
+        /* Responsive tightening for small mobile screens */
+        @media (max-width: 480px) {
+            .title-text {
+                letter-spacing: 0.08em;
+                text-shadow:
+                    3px 3px 0 rgba(234, 221, 196, 0.92),
+                    4px 4px 0 rgba(92, 64, 51, 0.25);
+            }
+            .subtitle-row {
+                gap: 0.5rem;
+            }
+            .subtitle-text {
+                letter-spacing: 0.14em;
+            }
+            .tagline-text {
+                letter-spacing: 0.06em;
+                line-height: 1.8;
+            }
+        }
+        .voyage-btn {
+            pointer-events: auto;
+            margin-top: 1.6rem;
+            padding: 1.25rem 1.4rem;
+            font-family: inherit;
+            font-size: clamp(0.55rem, 1.1vw, 0.7rem);
+            letter-spacing: 0.1em;
+            color: #2F2016;
+            background: #EADDC4 url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20110%2032%27%20preserveAspectRatio%3D%27none%27%20shape-rendering%3D%27crispEdges%27%3E%3Cpath%20fill%3D%27%235C4033%27%20opacity%3D%270.65%27%20d%3D%27M0%204h1v1h-1zM1%204h1v1h-1zM2%205h1v1h-1zM3%205h1v1h-1zM4%206h1v1h-1zM5%206h1v1h-1zM6%206h1v1h-1zM7%206h1v1h-1zM8%206h1v1h-1zM9%206h1v1h-1zM10%206h1v1h-1zM11%206h1v1h-1zM12%206h1v1h-1zM13%206h1v1h-1zM14%205h1v1h-1zM15%205h1v1h-1zM16%205h1v1h-1zM17%205h1v1h-1zM18%205h1v1h-1zM19%205h1v1h-1zM20%205h1v1h-1zM21%205h1v1h-1zM22%205h1v1h-1zM23%205h1v1h-1zM24%205h1v1h-1zM25%205h1v1h-1zM26%205h1v1h-1zM27%205h1v1h-1zM28%205h1v1h-1zM29%205h1v1h-1zM30%205h1v1h-1zM31%205h1v1h-1zM32%204h1v1h-1zM33%204h1v1h-1zM34%204h1v1h-1zM35%203h1v1h-1zM36%203h1v1h-1zM37%203h1v1h-1zM38%202h1v1h-1zM39%202h1v1h-1zM40%202h1v1h-1zM41%202h1v1h-1zM42%201h1v1h-1zM43%201h1v1h-1zM44%201h1v1h-1zM45%201h1v1h-1zM46%202h1v1h-1zM47%202h1v1h-1zM48%202h1v1h-1zM49%202h1v1h-1zM50%203h1v1h-1zM51%203h1v1h-1zM52%203h1v1h-1zM53%204h1v1h-1zM54%204h1v1h-1zM55%204h1v1h-1zM56%205h1v1h-1zM57%205h1v1h-1zM58%205h1v1h-1zM59%205h1v1h-1zM60%205h1v1h-1zM61%205h1v1h-1zM62%205h1v1h-1zM63%205h1v1h-1zM64%205h1v1h-1zM65%205h1v1h-1zM66%205h1v1h-1zM67%205h1v1h-1zM68%205h1v1h-1zM69%205h1v1h-1zM70%205h1v1h-1zM71%205h1v1h-1zM72%205h1v1h-1zM73%205h1v1h-1zM74%206h1v1h-1zM75%206h1v1h-1zM76%206h1v1h-1zM77%206h1v1h-1zM78%206h1v1h-1zM79%206h1v1h-1zM80%206h1v1h-1zM81%206h1v1h-1zM82%206h1v1h-1zM83%206h1v1h-1zM84%205h1v1h-1zM85%205h1v1h-1zM86%204h1v1h-1zM87%204h1v1h-1zM88%204h1v1h-1zM89%203h1v1h-1zM90%203h1v1h-1zM91%203h1v1h-1zM92%202h1v1h-1zM93%202h1v1h-1zM94%202h1v1h-1zM95%202h1v1h-1zM96%202h1v1h-1zM97%202h1v1h-1zM98%202h1v1h-1zM99%202h1v1h-1zM100%202h1v1h-1zM101%202h1v1h-1zM102%203h1v1h-1zM103%203h1v1h-1zM104%203h1v1h-1zM105%203h1v1h-1zM106%203h1v1h-1zM107%203h1v1h-1zM108%203h1v1h-1zM109%203h1v1h-1z%27/%3E%3Cpath%20fill%3D%27%235C4033%27%20opacity%3D%270.3%27%20d%3D%27M0%209h1v1h-1zM1%209h1v1h-1zM2%2010h1v1h-1zM3%2010h1v1h-1zM4%2010h1v1h-1zM5%2010h1v1h-1zM6%2010h1v1h-1zM7%2010h1v1h-1zM8%2010h1v1h-1zM9%2010h1v1h-1zM10%2010h1v1h-1zM11%2010h1v1h-1zM12%2010h1v1h-1zM13%209h1v1h-1zM14%209h1v1h-1zM15%209h1v1h-1zM16%209h1v1h-1zM17%208h1v1h-1zM18%208h1v1h-1zM19%208h1v1h-1zM20%208h1v1h-1zM21%208h1v1h-1zM22%207h1v1h-1zM23%207h1v1h-1zM24%207h1v1h-1zM25%207h1v1h-1zM26%207h1v1h-1zM27%207h1v1h-1zM28%207h1v1h-1zM29%207h1v1h-1zM30%207h1v1h-1zM31%207h1v1h-1zM32%207h1v1h-1zM33%207h1v1h-1zM34%207h1v1h-1zM35%207h1v1h-1zM36%207h1v1h-1zM37%207h1v1h-1zM38%207h1v1h-1zM39%207h1v1h-1zM40%207h1v1h-1zM41%207h1v1h-1zM42%207h1v1h-1zM43%206h1v1h-1zM44%206h1v1h-1zM45%206h1v1h-1zM46%206h1v1h-1zM47%206h1v1h-1zM48%206h1v1h-1zM49%206h1v1h-1zM50%206h1v1h-1zM51%207h1v1h-1zM52%207h1v1h-1zM53%207h1v1h-1zM54%207h1v1h-1zM55%207h1v1h-1zM56%208h1v1h-1zM57%208h1v1h-1zM58%208h1v1h-1zM59%209h1v1h-1zM60%209h1v1h-1zM61%209h1v1h-1zM62%209h1v1h-1zM63%2010h1v1h-1zM64%2010h1v1h-1zM65%2010h1v1h-1zM66%2010h1v1h-1zM67%2010h1v1h-1zM68%2010h1v1h-1zM69%2010h1v1h-1zM70%2010h1v1h-1zM71%209h1v1h-1zM72%209h1v1h-1zM73%209h1v1h-1zM74%209h1v1h-1zM75%209h1v1h-1zM76%209h1v1h-1zM77%209h1v1h-1zM78%209h1v1h-1zM79%209h1v1h-1zM80%209h1v1h-1zM81%208h1v1h-1zM82%209h1v1h-1zM83%209h1v1h-1zM84%209h1v1h-1zM85%209h1v1h-1zM86%209h1v1h-1zM87%209h1v1h-1zM88%209h1v1h-1zM89%209h1v1h-1zM90%209h1v1h-1zM91%209h1v1h-1zM92%208h1v1h-1zM93%208h1v1h-1zM94%208h1v1h-1zM95%208h1v1h-1zM96%208h1v1h-1zM97%207h1v1h-1zM98%207h1v1h-1zM99%207h1v1h-1zM100%207h1v1h-1zM101%206h1v1h-1zM102%206h1v1h-1zM103%206h1v1h-1zM104%206h1v1h-1zM105%206h1v1h-1zM106%206h1v1h-1zM107%206h1v1h-1zM108%206h1v1h-1zM109%206h1v1h-1z%27/%3E%3Cpath%20fill%3D%27%235C4033%27%20opacity%3D%270.3%27%20d%3D%27M0%2025h1v1h-1zM1%2025h1v1h-1zM2%2025h1v1h-1zM3%2025h1v1h-1zM4%2025h1v1h-1zM5%2025h1v1h-1zM6%2025h1v1h-1zM7%2024h1v1h-1zM8%2024h1v1h-1zM9%2024h1v1h-1zM10%2024h1v1h-1zM11%2024h1v1h-1zM12%2023h1v1h-1zM13%2023h1v1h-1zM14%2023h1v1h-1zM15%2022h1v1h-1zM16%2022h1v1h-1zM17%2022h1v1h-1zM18%2022h1v1h-1zM19%2022h1v1h-1zM20%2022h1v1h-1zM21%2022h1v1h-1zM22%2022h1v1h-1zM23%2022h1v1h-1zM24%2022h1v1h-1zM25%2022h1v1h-1zM26%2023h1v1h-1zM27%2023h1v1h-1zM28%2023h1v1h-1zM29%2023h1v1h-1zM30%2024h1v1h-1zM31%2024h1v1h-1zM32%2024h1v1h-1zM33%2024h1v1h-1zM34%2024h1v1h-1zM35%2024h1v1h-1zM36%2025h1v1h-1zM37%2025h1v1h-1zM38%2025h1v1h-1zM39%2025h1v1h-1zM40%2025h1v1h-1zM41%2025h1v1h-1zM42%2024h1v1h-1zM43%2024h1v1h-1zM44%2024h1v1h-1zM45%2024h1v1h-1zM46%2025h1v1h-1zM47%2025h1v1h-1zM48%2025h1v1h-1zM49%2025h1v1h-1zM50%2025h1v1h-1zM51%2025h1v1h-1zM52%2025h1v1h-1zM53%2025h1v1h-1zM54%2026h1v1h-1zM55%2026h1v1h-1zM56%2026h1v1h-1zM57%2026h1v1h-1zM58%2026h1v1h-1zM59%2026h1v1h-1zM60%2026h1v1h-1zM61%2026h1v1h-1zM62%2025h1v1h-1zM63%2025h1v1h-1zM64%2025h1v1h-1zM65%2025h1v1h-1zM66%2024h1v1h-1zM67%2024h1v1h-1zM68%2024h1v1h-1zM69%2023h1v1h-1zM70%2023h1v1h-1zM71%2023h1v1h-1zM72%2023h1v1h-1zM73%2022h1v1h-1zM74%2022h1v1h-1zM75%2022h1v1h-1zM76%2022h1v1h-1zM77%2022h1v1h-1zM78%2022h1v1h-1zM79%2022h1v1h-1zM80%2023h1v1h-1zM81%2023h1v1h-1zM82%2023h1v1h-1zM83%2023h1v1h-1zM84%2023h1v1h-1zM85%2023h1v1h-1zM86%2023h1v1h-1zM87%2023h1v1h-1zM88%2023h1v1h-1zM89%2023h1v1h-1zM90%2023h1v1h-1zM91%2023h1v1h-1zM92%2023h1v1h-1zM93%2023h1v1h-1zM94%2023h1v1h-1zM95%2023h1v1h-1zM96%2023h1v1h-1zM97%2023h1v1h-1zM98%2023h1v1h-1zM99%2023h1v1h-1zM100%2024h1v1h-1zM101%2024h1v1h-1zM102%2024h1v1h-1zM103%2024h1v1h-1zM104%2024h1v1h-1zM105%2025h1v1h-1zM106%2025h1v1h-1zM107%2025h1v1h-1zM108%2025h1v1h-1zM109%2026h1v1h-1z%27/%3E%3Cpath%20fill%3D%27%235C4033%27%20opacity%3D%270.65%27%20d%3D%27M0%2027h1v1h-1zM1%2027h1v1h-1zM2%2027h1v1h-1zM3%2027h1v1h-1zM4%2027h1v1h-1zM5%2027h1v1h-1zM6%2027h1v1h-1zM7%2027h1v1h-1zM8%2027h1v1h-1zM9%2027h1v1h-1zM10%2027h1v1h-1zM11%2026h1v1h-1zM12%2026h1v1h-1zM13%2026h1v1h-1zM14%2026h1v1h-1zM15%2026h1v1h-1zM16%2026h1v1h-1zM17%2026h1v1h-1zM18%2026h1v1h-1zM19%2026h1v1h-1zM20%2027h1v1h-1zM21%2027h1v1h-1zM22%2027h1v1h-1zM23%2028h1v1h-1zM24%2028h1v1h-1zM25%2029h1v1h-1zM26%2029h1v1h-1zM27%2030h1v1h-1zM28%2030h1v1h-1zM29%2030h1v1h-1zM30%2030h1v1h-1zM31%2030h1v1h-1zM32%2030h1v1h-1zM33%2030h1v1h-1zM34%2030h1v1h-1zM35%2030h1v1h-1zM36%2030h1v1h-1zM37%2029h1v1h-1zM38%2029h1v1h-1zM39%2029h1v1h-1zM40%2029h1v1h-1zM41%2029h1v1h-1zM42%2029h1v1h-1zM43%2029h1v1h-1zM44%2029h1v1h-1zM45%2029h1v1h-1zM46%2029h1v1h-1zM47%2029h1v1h-1zM48%2029h1v1h-1zM49%2029h1v1h-1zM50%2029h1v1h-1zM51%2029h1v1h-1zM52%2028h1v1h-1zM53%2028h1v1h-1zM54%2028h1v1h-1zM55%2028h1v1h-1zM56%2027h1v1h-1zM57%2027h1v1h-1zM58%2027h1v1h-1zM59%2026h1v1h-1zM60%2026h1v1h-1zM61%2026h1v1h-1zM62%2025h1v1h-1zM63%2025h1v1h-1zM64%2025h1v1h-1zM65%2025h1v1h-1zM66%2026h1v1h-1zM67%2026h1v1h-1zM68%2026h1v1h-1zM69%2026h1v1h-1zM70%2027h1v1h-1zM71%2027h1v1h-1zM72%2028h1v1h-1zM73%2028h1v1h-1zM74%2028h1v1h-1zM75%2028h1v1h-1zM76%2029h1v1h-1zM77%2029h1v1h-1zM78%2029h1v1h-1zM79%2029h1v1h-1zM80%2029h1v1h-1zM81%2029h1v1h-1zM82%2029h1v1h-1zM83%2029h1v1h-1zM84%2029h1v1h-1zM85%2029h1v1h-1zM86%2029h1v1h-1zM87%2029h1v1h-1zM88%2029h1v1h-1zM89%2029h1v1h-1zM90%2029h1v1h-1zM91%2029h1v1h-1zM92%2030h1v1h-1zM93%2030h1v1h-1zM94%2030h1v1h-1zM95%2030h1v1h-1zM96%2030h1v1h-1zM97%2030h1v1h-1zM98%2030h1v1h-1zM99%2030h1v1h-1zM100%2030h1v1h-1zM101%2029h1v1h-1zM102%2029h1v1h-1zM103%2029h1v1h-1zM104%2028h1v1h-1zM105%2028h1v1h-1zM106%2027h1v1h-1zM107%2027h1v1h-1zM108%2026h1v1h-1zM109%2026h1v1h-1z%27/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+            border: 6px solid #4A3228;
+            border-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2018%2018%27%20shape-rendering%3D%27crispEdges%27%20width%3D%2718%27%20height%3D%2718%27%3E%3Cpath%20fill%3D%27%234A3228%27%20d%3D%27M0%200H18V4H0zM0%2014H18V18H0zM0%200H4V18H0zM14%200H18V18H14z%27/%3E%3Cpath%20fill%3D%27%237A5644%27%20d%3D%27M7%204h3v2H7zM10%2012h3v2h-3zM4%208h2v3H4zM12%206h2v3h-2z%27/%3E%3C/svg%3E") 6 round;
+            border-radius: 0;
+            cursor: pointer;
+            text-shadow: 2px 2px 0 #EADDC4;
+        }
+        .voyage-btn:hover { background-color: #EFE4CE; }
+        .voyage-btn:active { transform: translateY(2px); }
+        .voyage-btn:focus-visible { outline: 3px dashed #2F2016; outline-offset: 5px; }
+        /* slim "coming soon" bar sitting just above the main button */
+        .voyage-btn { width: min(260px, 90vw); padding-left: 0.4rem; padding-right: 0.4rem; }
+        .voyage-btn.unlimited {
+            margin-top: 1.5rem;
+            padding: 0 0.3rem;
+            border-width: 4px;
+            font-size: 0.55rem;
+            line-height: 1.6;
+            cursor: default;
+            pointer-events: none;
+        }
+        .unlimited + .voyage-btn { margin-top: 8px; font-size: min(0.75rem, 3.2vw); letter-spacing: 0.02em; white-space: nowrap; }
+        .unlimited small { display: block; font-size: 0.7em; opacity: 0.55; }
+        #voyage-scene {
+            position: fixed; inset: 0; z-index: 3;
+            display: flex; align-items: center; justify-content: center;
+        }
+        #voyage-scene[hidden] { display: none; }
+        #sea-canvas { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+        #prompt-wrap {
+            position: absolute; top: 18vh; left: 50%;
+            transform: translateX(-50%); width: min(520px, 90vw);
+        }
+        #prompt-card {
+            position: relative; padding: 2.8rem 1.2rem; text-align: center;
+            background: #EADDC4; border: 6px solid #5C4033; color: #2F2016;
+        }
+        /* still, overlapping borders in several browns */
+        #prompt-card::before, #prompt-card::after {
+            content: ""; position: absolute; inset: -6px;
+            pointer-events: none; border: 4px solid #A98467;
+            transform: translate(-7px, -5px);
+        }
+        #prompt-card::after { border-color: #C9A585; transform: translate(7px, 6px); }
+        #prompt-card { box-shadow: -4px 4px #7A5644, 4px -4px #3D2A1E; }
+        #prompt-card label {
+            display: block; font-size: clamp(0.8rem, 3.4vw, 1.1rem);
+            line-height: 1.8; letter-spacing: 0.08em;
+        }
+        #answer {
+            display: block; width: 100%; margin-top: 1.2rem; padding: 0.9rem 0.6rem; text-align: center;
+            font-family: inherit; font-size: 16px; text-transform: uppercase;
+            color: #2F2016; background: #EADDC4;
+            border: 4px solid #5C4033; border-radius: 0;
+        }
+        #answer:focus { outline: 3px dashed #2F2016; outline-offset: 4px; }
+        /* richer finish: aged parchment, map frame, compass and corner studs */
+        #prompt-card {
+            padding: 4.6rem 1.6rem 2.6rem;
+            background:
+                url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2015%2015%27%20shape-rendering%3D%27crispEdges%27%3E%3Cpath%20fill%3D%27%235C4033%27%20d%3D%27M7%200h1v2h1v3h1v1h3v1h2v1h-2v1h-3v1H9v3H8v2H7v-2H6v-3H5V9H2V8H0V7h2V6h3V5h1V2h1z%27/%3E%3Cpath%20fill%3D%27%23C9A585%27%20d%3D%27M7%203h1v4h4v1H8v4H7V8H3V7h4z%27/%3E%3C/svg%3E") center 1.3rem / 45px 45px no-repeat,
+                #EADDC4;
+            box-shadow: -4px 4px #7A5644, 4px -4px #3D2A1E, 0 16px 0 rgba(47, 22, 32, 0.35),
+                inset 0 0 0 4px #EADDC4, inset 0 0 0 7px #7A5644;
+        }
+        #prompt-card label { position: relative; text-shadow: 3px 3px 0 #D5B98F; }
+        .stud {
+            position: absolute; width: 10px; height: 10px; background: #5C4033;
+            box-shadow: inset 3px 3px #C9A585; top: 12px; left: 12px;
+        }
+        .stud:nth-of-type(2) { left: auto; right: 12px; }
+        .stud:nth-of-type(3) { top: auto; bottom: 12px; }
+        .stud:nth-of-type(4) { top: auto; left: auto; bottom: 12px; right: 12px; }
+        #answer {
+            margin-top: 1.8rem; padding: 1.2rem 0.6rem;
+            background: #EADDC4; border: 5px solid #5C4033;
+            box-shadow: 0 0 0 4px #C9A585, 0 0 0 8px #3D2A1E,
+                inset 4px 4px #D5C3A1, 0 14px 0 4px rgba(47, 22, 32, 0.35);
+        }
+        #answer:focus { background: #EADDC4; outline: 3px dashed #FFE9A0; outline-offset: 12px; }
+        #answer::placeholder { color: #7A5644; opacity: 1; }
+        #flight { position: fixed; inset: 0; z-index: 5; }
+        #flight[hidden], #result[hidden] { display: none; }
+        #flight-canvas { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+        #result {
+            position: absolute; left: 50%; bottom: 7vh; transform: translateX(-50%);
+            width: min(420px, 90vw); padding: 1.4rem 1rem; text-align: center; color: #FFF3D6;
+            border: 6px solid #2F2016; box-shadow: 0 0 0 4px #EADDC4;
+        }
+        #result h2 { font-size: 1rem; line-height: 1.6; }
+        #result p { font-size: 0.75rem; margin-top: 0.8rem; }
+        #result button {
+            margin-top: 1.1rem; padding: 0.7rem 1rem; font-family: inherit; font-size: 0.65rem;
+            background: #EADDC4; color: #2F2016; border: 4px solid #2F2016; cursor: pointer;
+        }
+        #msg {
+            font-size: 0.65rem; line-height: 2; margin-top: 0.8rem; color: #5C4033;
+            text-shadow: -2px 0 #FFF6D8, 2px 0 #FFF6D8, 0 -2px #FFF6D8, 0 2px #FFF6D8,
+                0 0 8px #FFE9A0, 0 0 16px #FFD666;
+        }
+        /* circular radar countdown */
+        #radar {
+            position: absolute; top: calc(2vh + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%);
+            width: min(110px, 13vh); aspect-ratio: 1; border-radius: 50%; overflow: hidden;
+            display: flex; align-items: center; justify-content: center;
+            border: 5px solid #3D2A1E; box-shadow: 0 0 0 4px #C9A585;
+            background:
+                linear-gradient(#7A5644, #7A5644) center / 2px 100% no-repeat,
+                linear-gradient(#7A5644, #7A5644) center / 100% 2px no-repeat,
+                repeating-radial-gradient(circle, #EADDC4 0 14px, #7A5644 14px 16px);
+        }
+        #radar::before {
+            content: ""; position: absolute; inset: 0;
+            background: conic-gradient(transparent 0 260deg, rgba(92, 64, 51, 0.75));
+            animation: sweep 2.5s linear infinite;
+        }
+        #radar span { position: relative; font-size: 0.9rem; color: #2F2016; background: #EADDC4; padding: 4px; }
+        #radar.low span { color: #8E1B32; }
+        @keyframes sweep { to { transform: rotate(360deg); } }
+        @media (prefers-reduced-motion: reduce) { #radar::before { animation: none; } }
+    
+#hud{position:absolute;inset:0;pointer-events:none;color:#FFF8E8;text-shadow:3px 3px 0 #2F2016}
+#axis{position:absolute;left:12px;top:calc(9% + env(safe-area-inset-top,0px));height:58%;width:92px;border-left:3px solid #FFF8E8;border-bottom:3px solid #FFF8E8;background:repeating-linear-gradient(to top,#FFF8E833 0 1px,transparent 1px calc(100% / 24)),#2F201688;font-size:7px;line-height:1.5}
+#axis .tick{position:absolute;left:0;right:0;border-top:2px dashed #FFF8E888;padding:3px 0 0 8px;opacity:.55}
+#axis .tick.on{opacity:1;border-color:var(--c);background:linear-gradient(90deg,var(--c),transparent)}
+#fill{position:absolute;left:-3px;bottom:0;width:6px}
+#mark{position:absolute;left:-8px;width:16px;height:16px;margin-bottom:-8px;border:3px solid #FFF8E8}
+#mark span{position:absolute;left:104px;top:-6px;white-space:nowrap;background:#2F2016;border:2px solid #FFF8E8;padding:4px 5px;font-size:8px}
+#banner{position:absolute;left:116px;right:10px;top:calc(12px + env(safe-area-inset-top,0px));max-width:260px;margin:auto;padding:8px 6px;text-align:center;font-size:9px;line-height:1.6;background:var(--c);border:3px solid #FFF8E8}
+#banner:empty{display:none}
+#banner.pop{animation:pop .4s cubic-bezier(.2,2,.4,1)}
+@keyframes pop{from{transform:scale(1.5,0)}}
+#flight.shake canvas{animation:shake .3s steps(5)}
+@keyframes shake{20%{transform:translate(-8px,5px)}40%{transform:translate(7px,-6px)}60%{transform:translate(-5px,-3px)}80%{transform:translate(3px,4px)}}
+#result.card{top:50%;bottom:auto;transform:translate(-50%,-50%);width:min(264px,86vw);padding:10px 12px;background:#2F2016;border:3px solid var(--c);box-shadow:0 0 0 3px #2F2016,0 6px 18px #0008;text-shadow:none;animation:rise .4s cubic-bezier(.2,1.4,.4,1)}
+@keyframes rise{from{opacity:0;transform:translate(-50%,-42%) scale(.9)}}
+.card .row{display:flex;align-items:center;gap:10px;text-align:left}
+.card .icon{flex:none;width:36px;height:36px;padding:4px;background:var(--c)}
+#result.card h2{font-size:9px;line-height:1.6;flex:1}
+#result.card p{font-size:7px;line-height:1.7;margin-top:8px}
+#result.card .pts{margin:0;font-size:13px;color:#FFD666}
+.card .meter{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin-top:9px}
+.card .meter i{height:7px;background:#FFF8E826}
+.card .meter i.on{background:var(--c)}
+#result.card button{margin:10px 3px 0;padding:6px 9px;font-size:7px;border-width:2px}
+@media (prefers-reduced-motion:reduce){#result.card,#flight.shake canvas,#banner.pop{animation:none}}
+#axis{width:96px;color:#2F2016;text-shadow:none;border:3px solid #5C4033;box-shadow:0 0 0 3px #EADDC4,0 0 0 5px #5C4033;background:repeating-linear-gradient(0deg,#5C403340 0 1px,transparent 1px 16px),repeating-linear-gradient(90deg,#5C403340 0 1px,transparent 1px 16px),radial-gradient(circle at 30% 20%,#F4EAD4,#D5C3A1)}
+#axis::before{content:"✦ N";position:absolute;top:-18px;left:0;right:0;text-align:center;color:#FFF8E8;text-shadow:2px 2px 0 #2F2016}
+#axis .tick{opacity:.75;border-color:#5C4033}
+#axis .tick.on{color:#FFF8E8;text-shadow:1px 1px 0 #2F2016;background:linear-gradient(90deg,var(--c) 70%,transparent)}
+#mark{border-radius:50%}
+#mark span{color:#2F2016;background:#EADDC4;border-color:#5C4033;text-shadow:none}
+#axis{width:70px;color:#FFF8E8;text-shadow:1px 1px 0 #2F2016,-1px -1px 0 #2F2016;border:0;border-left:3px solid #FFF8E8;box-shadow:none;background:repeating-linear-gradient(to top,#FFF8E8 0 2px,transparent 2px calc(100% / 30)) left/8px 100% no-repeat}
+#axis::before{content:none}
+#axis .tick,#axis .tick.on{border:0;background:none;padding:0 0 0 20px;opacity:.7;color:#FFF8E8;transform:none}
+#axis .tick::before{content:"";position:absolute;left:0;top:calc(50% - 1px);width:16px;height:3px;background:#FFF8E8}
+#axis .tick{transform:translateY(50%)!important}
+#axis .tick.on{opacity:1}
+#axis .tick.on::before{background:var(--c);height:5px}
+#mark span{left:84px}
+#rounds{position:fixed;z-index:6;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(300px,80vw);display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+#rounds[hidden]{display:none}
+#rounds i{height:7px;background:#EADDC4;border:1px solid #2F2016}
+#rounds i.done{background:#7A4A2A}
+#radar{top:calc(26px + env(safe-area-inset-top,0px))}
+#banner{top:calc(26px + env(safe-area-inset-top,0px))}
+#flight-canvas{filter:sepia(.45) saturate(.85)}
+#stats{position:fixed;inset:0;z-index:8;overflow:auto;display:flex;padding:16px 12px;background:#2F2016E6;color:#2F2016}
+#stats>div{margin:auto;width:min(380px,100%);padding:16px 12px;text-align:center;background:#EADDC4;border:5px solid #5C4033;box-shadow:0 0 0 4px #C9A585}
+#stats h2{font-size:14px}
+#stats .total{font-size:28px;margin:14px 0;color:#8E2F3C}
+#stats small{font-size:8px}
+#stats ol{list-style:none}
+#stats li{display:flex;align-items:center;gap:8px;text-align:left;padding:8px;margin-bottom:5px;border-left:8px solid var(--c);background:#FFF6E4;font-size:6px;line-height:1.7}
+#stats li span{flex:1}
+#stats li b{display:block;font-size:8px}
+#stats em{font-style:normal;font-size:10px}
+#stats button{margin:10px 4px 0;padding:9px 10px;font:8px 'Press Start 2P',monospace;color:#EADDC4;background:#5C4033;border:3px solid #2F2016;cursor:pointer}
+#axis{display:none}
+#banner{left:12px}
+@media (min-width:700px){#parchment-canvas,#map-canvas{filter:saturate(1.6) contrast(1.12)}.title-overlay{background:radial-gradient(ellipse 620px 320px at center,#EADDC4CC 0%,#EADDC480 55%,transparent 100%)}}
+#result.card{top:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);animation:surface .4s ease-out}
+@keyframes surface{from{opacity:0;transform:translate(-50%,16px)}}
+@media (prefers-reduced-motion:reduce){#result.card{animation:none}}
+#flight-canvas{filter:none;image-rendering:pixelated}
+@media (min-width:700px){#flight-canvas{filter:saturate(1.6) contrast(1.12)}}
+#banner{max-width:420px;font-size:17px;padding:14px 8px;border-width:4px}
+#result.card{width:min(380px,94vw);padding:16px}
+#result.card h2{font-size:14px}
+#result.card p{font-size:10px}
+#result.card .pts{font-size:20px}
+.card .icon{width:52px;height:52px}
+.card .meter i{height:11px}
+#result.card button{font-size:11px;padding:12px 14px}
+#menu-btn{position:fixed;z-index:4;right:12px;top:calc(12px + env(safe-area-inset-top,0px));width:48px;height:48px;padding:9px;display:flex;flex-direction:column;justify-content:space-between;background:#EADDC4;border:4px solid #5C4033;cursor:pointer}
+#menu-btn i{height:5px;background:#5C4033}
+#menu,#archive{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:#2F201699}
+#menu[hidden],#archive[hidden]{display:none}
+.panel{position:relative;width:min(320px,90vw);max-height:80%;overflow:auto;padding:48px 16px 20px;background:#6B4A38;border:5px solid #3D2A1E;box-shadow:0 0 0 4px #C9A585;color:#EADDC4;text-align:center;font-size:10px;line-height:1.8}
+.panel button{font-family:inherit;color:#EADDC4;background:#4A3228;border:4px solid #2F2016;cursor:pointer}
+.panel .close{position:absolute;top:8px;right:8px;padding:6px 8px;font-size:10px}
+.tiles{display:flex;justify-content:center;gap:16px}
+.tiles button{width:118px;height:118px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-size:9px}
+.tiles svg{width:56px;height:48px}
+#days button{display:block;width:100%;margin-top:8px;padding:12px;font-size:10px}
+.panel{background:#3D2A1E;border-color:#EADDC4;box-shadow:0 0 0 4px #2F2016}
+.panel button{background:#2F2016;border-color:#EADDC4}
+#menu-btn{width:36px;height:36px;padding:8px 7px;border-width:2px}
+#menu-btn i{height:2px}
+.tiles button:disabled{opacity:.55;cursor:default}
+.tiles small{font-size:7px;margin-top:-8px}
+.tagline-text{font-size:clamp(.65rem,1.3vw,.8rem);opacity:1}
+#stats li{font-size:9px}#stats li b{font-size:11px;margin-top:3px}#stats small{font-size:10px}
+#stats li i{display:block;font-style:normal;margin-top:3px;color:#5C4033}
+#result.card .rare{color:#FFD666}
+#msg{font-size:.75rem}
+#prompt-wrap.no{animation:no .35s steps(6)}
+#prompt-wrap.no #answer{border-color:#8E1B32}
+@keyframes no{20%,60%{translate:-10px 0}40%,80%{translate:10px 0}}
+.voyage-btn.how{margin-top:12px;width:min(180px,64vw);padding-top:.6rem;padding-bottom:.6rem;border-width:4px;font-size:.55rem}
+.tutor{position:fixed;inset:0;z-index:10;display:flex;padding:16px 12px;overflow:auto;background:#2F2016CC;color:#2F2016}
+.tutor[hidden]{display:none}
+.tutor .sheet{margin:auto;position:relative;width:min(360px,100%);padding:30px 18px 18px;text-align:center;background:#EADDC4;border:6px solid #5C4033;box-shadow:0 0 0 4px #C9A585,0 0 0 8px #3D2A1E,inset 0 0 0 4px #EADDC4,inset 0 0 0 7px #7A5644}
+.tutor .art{height:132px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px}
+.tutor h2{font-size:14px;line-height:1.6;margin:14px 0 10px}
+.tutor .text{font-size:9px;line-height:2;min-height:90px}
+.tutor .dial{width:96px;height:96px;border-radius:50%;border:5px solid #3D2A1E;box-shadow:0 0 0 4px #C9A585;display:grid;place-items:center;font-size:20px;background:repeating-radial-gradient(circle,#EADDC4 0 14px,#7A5644 14px 16px)}
+.tutor .dial b{background:#EADDC4;padding:4px}
+.tutor .tier{height:17px;font-size:8px;line-height:17px;color:#FFF8E8;text-align:right;padding-right:6px;align-self:flex-start}
+.tutor .box{font-size:10px;line-height:1.8;padding:12px;border:4px solid #5C4033;background:#FFF6E4}
+.tutor svg{width:150px;height:120px}
+.tutor .dots{display:flex;justify-content:center;gap:8px;margin:8px 0 14px}
+.tutor .dots i{width:10px;height:10px;border:2px solid #5C4033}
+.tutor .dots i.on{background:#5C4033}
+.tutor nav{display:flex;justify-content:space-between}
+.tutor button{font:10px 'Press Start 2P',monospace;padding:11px 12px;border:3px solid #2F2016;background:#5C4033;color:#EADDC4;cursor:pointer}
+.tutor .skip{position:absolute;top:10px;right:10px;font-size:8px;padding:6px;background:#EADDC4;color:#5C4033;border:0}
+@media(prefers-reduced-motion:reduce){#prompt-wrap.no{animation:none}}
+@property --n{syntax:"<integer>";initial-value:25;inherits:false}
+.tutor .art{height:168px}
+.tutor .dial{position:relative;width:88px;height:88px;flex:none}
+.tutor .sweep::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent 0 260deg,#5C4033BB);animation:sweep 2.5s linear infinite}
+.tutor .dial b{position:relative}
+.count{counter-reset:n var(--n);animation:count 5s linear infinite}
+.count::after{content:counter(n)}
+@keyframes count{to{--n:20}}
+.typed{margin-top:14px;width:150px;height:46px}
+.typed span{display:inline-block;overflow:hidden;white-space:nowrap;vertical-align:top;width:4ch;animation:type 2.5s steps(4) infinite}
+@keyframes type{0%,15%{width:0}55%,100%{width:4ch}}
+.tutor .tier span{float:left;padding-left:6px}
+.tutor .grow{min-width:0;animation:grow .5s steps(8) backwards}
+@keyframes grow{from{clip-path:inset(0 100% 0 0)}}
+.tutor svg path{animation:drift 3.5s ease-in-out infinite alternate}
+@keyframes drift{0%,15%{translate:var(--x) var(--y)}85%,100%{translate:0 0}}
+.swap{display:grid;width:220px}
+.swap span{grid-area:1/1}
+.swap .bad{color:#8E1B32;animation:bad 4s infinite}
+.swap .good{color:#4B5A2A;opacity:0;animation:good 4s infinite}
+@keyframes bad{5%,15%{translate:-8px 0}10%,20%{translate:8px 0}25%,49%{translate:0;opacity:1}50%,100%{opacity:0}}
+@keyframes good{0%,49%{opacity:0}50%,100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.tutor .art *,.tutor .art *::before{animation:none!important}.swap .bad{display:none}.swap .good{opacity:1}}
+.tiles{flex-wrap:wrap}
+#atlas{position:fixed;inset:0;z-index:12;display:flex;flex-direction:column;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px calc(12px + env(safe-area-inset-bottom,0px));background:#D5C3A1;color:#2F2016;text-align:center}
+#atlas[hidden]{display:none}
+#atlas header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}#a-pips{width:100%;justify-content:center}
+#a-pips{display:flex;gap:4px}#a-pips i{width:18px;height:10px;border:2px solid #3D2A1E;background:#EADDC4}#a-pips i.on{background:#7A5644}
+#atlas .frame{flex:1;min-height:140px;margin:0 6px;border:6px solid #5C4033;box-shadow:0 0 0 4px #C9A585,0 0 0 8px #3D2A1E;background:#EADDC4;position:relative}
+#a-map{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#a-hint,#a-msg{font-size:9px;line-height:1.8}
+#a-list{list-style:none;font-size:9px;line-height:1.9;max-height:19vh;overflow:auto;flex:none}
+#a-input{width:100%;font:16px 'Press Start 2P',monospace;text-align:center;text-transform:uppercase;padding:13px 6px;background:#EADDC4;color:#2F2016;border:5px solid #5C4033;border-radius:0}
+#atlas button{font:8px 'Press Start 2P',monospace;padding:8px;background:#EADDC4;color:#2F2016;border:3px solid #5C4033;cursor:pointer}
+.game{position:fixed;inset:0;z-index:11;display:flex;flex-direction:column;gap:10px;overflow:auto;padding:calc(10px + env(safe-area-inset-top,0px)) 14px calc(12px + env(safe-area-inset-bottom,0px));background:#D5C3A1;color:#2F2016;text-align:center}
+.game[hidden]{display:none}
+.game header{display:flex;justify-content:space-between;align-items:center}
+.game header p{font-size:10px;line-height:1.7;text-align:right;background:#EADDC4;border:4px solid #5C4033;padding:6px 8px}.game header b{display:block}
+.game h2{font-size:11px;line-height:1.8}
+.game button{font:8px 'Press Start 2P',monospace;padding:9px;background:#EADDC4;color:#2F2016;border:3px solid #5C4033;cursor:pointer}
+.game nav{display:flex;justify-content:center;gap:10px}
+.game .frame{flex:1;min-height:170px;position:relative;margin:0 6px;border:6px solid #5C4033;box-shadow:0 0 0 4px #C9A585,0 0 0 8px #3D2A1E;background:#EADDC4}
+.game .frame>*{position:absolute;inset:0;width:100%;height:100%}
+#f-img{box-sizing:border-box;padding:18px}#f-img svg{display:block;width:100%;height:100%}
+.game input{width:100%;font:16px 'Press Start 2P',monospace;text-align:center;text-transform:uppercase;padding:13px 6px;background:#EADDC4;color:#2F2016;border:5px solid #5C4033;border-radius:0}
+.game p{font-size:9px;line-height:1.8}
+#hub{justify-content:safe center;align-items:center;gap:18px;background:radial-gradient(circle,#EADDC4,#C9B48E)}
+#hub h2{font-size:18px}
+#hub .pick{display:flex;align-items:center;gap:14px;width:min(360px,100%);flex:none;text-align:left;padding:12px;border:5px solid #3D2A1E;background:#FFF6E4;box-shadow:inset 0 0 0 3px #C9A585,6px 6px 0 #5C4033;animation:rise .4s steps(5) backwards}
+#hub .pick:nth-of-type(2){animation-delay:.1s}#hub .pick:nth-of-type(3){animation-delay:.2s}#hub .pick:nth-of-type(4){animation-delay:.3s}
+#hub .pick:active{translate:4px 4px;box-shadow:inset 0 0 0 3px #C9A585,2px 2px 0 #5C4033}
+#hub svg{flex:none;width:64px;height:64px;padding:8px;background:var(--c);border:3px solid #3D2A1E}
+#hub b{display:block;font-size:11px;line-height:1.6;color:var(--c)}
+#hub small{display:block;font-size:8px;line-height:1.8;margin-top:5px}
+@keyframes rise{from{opacity:0;translate:0 16px}}
+@media(prefers-reduced-motion:reduce){#hub .pick{animation:none}}
+#flags .frame.yes{animation:glow .9s ease-out}
+@keyframes glow{0%,45%{border-color:#2E8B3A;box-shadow:0 0 0 4px #5CCB68,0 0 0 8px #2E8B3A,0 0 28px 14px #5CCB68}}
+#back-arrow{position:fixed;left:12px;top:calc(26px + env(safe-area-inset-top,0px));z-index:9;width:44px;height:44px;display:grid;place-items:center;background:#EADDC4;color:#3D2A1E;border:4px solid #5C4033;box-shadow:0 0 0 3px #C9A585;cursor:pointer}
+#back-arrow svg{width:26px;height:26px}
+#mini-tutor{z-index:20}
+.tutor .wave{animation:wave 2.4s ease-in-out infinite}@keyframes wave{50%{transform:skewY(6deg)}}
+.tutor .outline{stroke-dasharray:60;animation:trace 3.5s ease-in-out infinite}@keyframes trace{0%{stroke-dashoffset:60;fill-opacity:0}60%,100%{stroke-dashoffset:0;fill-opacity:1}}
+.tutor .late{animation:late 4s infinite backwards}@keyframes late{0%{opacity:0;translate:0 8px}15%,90%{opacity:1;translate:0}100%{opacity:0}}
+.tutor .key{font-size:16px;padding:14px 20px;border:4px solid #3D2A1E;background:#FFF6E4;box-shadow:0 6px 0 #5C4033;animation:press 1.6s steps(2) infinite}@keyframes press{50%{translate:0 6px;box-shadow:0 0 0 #5C4033}}
+@media(prefers-reduced-motion:reduce){.tutor .art *{animation:none!important}}
+</style>
+</head>
+<body>
+    <!-- Layer 1: Pixelated crumpled parchment background -->
+    <canvas id="parchment-canvas" aria-hidden="true"></canvas>
+
+    <!-- Layer 2: Hollowed-out pixelated sepia world map outline -->
+    <canvas id="map-canvas" aria-hidden="true"></canvas>
+
+    <!-- Layer 3: Clean minimal pixelated title overlay -->
+    <main class="title-overlay">
+        <h1 class="title-text">PANGAEA</h1>
+        <div class="subtitle-row">
+            <span class="pixel-dash"></span>
+            <p class="subtitle-text">THE SUPERCONTINENTAL TRIVIA</p>
+            <span class="pixel-dash"></span>
+        </div>
+        <p class="tagline-text">Where forgotten lands whisper, and the rarest answer reigns.</p>
+        <button type="button" class="voyage-btn">BEGIN YOUR VOYAGE</button>
+        <button type="button" class="voyage-btn how">HOW TO PLAY</button>
+    </main>
+
+    <button type="button" id="menu-btn" aria-label="Menu"><i></i><i></i><i></i></button>
+    <div id="menu" role="dialog" aria-label="Menu" hidden><div class="panel">
+        <button type="button" class="close" aria-label="Close">X</button>
+        <div class="tiles">
+            <button type="button" id="open-archive"><svg viewBox="0 0 12 11" shape-rendering="crispEdges" fill="#EADDC4" aria-hidden="true"><rect x="4" y="0" width="1" height="1"/><rect x="3" y="1" width="1" height="1"/><rect x="4" y="1" width="1" height="1"/><rect x="2" y="2" width="1" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="4" y="2" width="1" height="1"/><rect x="5" y="2" width="1" height="1"/><rect x="6" y="2" width="1" height="1"/><rect x="7" y="2" width="1" height="1"/><rect x="8" y="2" width="1" height="1"/><rect x="9" y="2" width="1" height="1"/><rect x="3" y="3" width="1" height="1"/><rect x="4" y="3" width="1" height="1"/><rect x="9" y="3" width="1" height="1"/><rect x="10" y="3" width="1" height="1"/><rect x="4" y="4" width="1" height="1"/><rect x="10" y="4" width="1" height="1"/><rect x="11" y="4" width="1" height="1"/><rect x="10" y="5" width="1" height="1"/><rect x="11" y="5" width="1" height="1"/><rect x="0" y="6" width="1" height="1"/><rect x="1" y="6" width="1" height="1"/><rect x="10" y="6" width="1" height="1"/><rect x="11" y="6" width="1" height="1"/><rect x="0" y="7" width="1" height="1"/><rect x="1" y="7" width="1" height="1"/><rect x="10" y="7" width="1" height="1"/><rect x="11" y="7" width="1" height="1"/><rect x="1" y="8" width="1" height="1"/><rect x="2" y="8" width="1" height="1"/><rect x="9" y="8" width="1" height="1"/><rect x="10" y="8" width="1" height="1"/><rect x="2" y="9" width="1" height="1"/><rect x="3" y="9" width="1" height="1"/><rect x="4" y="9" width="1" height="1"/><rect x="5" y="9" width="1" height="1"/><rect x="6" y="9" width="1" height="1"/><rect x="7" y="9" width="1" height="1"/><rect x="8" y="9" width="1" height="1"/><rect x="9" y="9" width="1" height="1"/><rect x="3" y="10" width="1" height="1"/><rect x="4" y="10" width="1" height="1"/><rect x="5" y="10" width="1" height="1"/><rect x="6" y="10" width="1" height="1"/><rect x="7" y="10" width="1" height="1"/><rect x="8" y="10" width="1" height="1"/></svg>ARCHIVE</button>
+            <button type="button" id="open-unlimited" disabled><svg viewBox="0 0 14 7" shape-rendering="crispEdges" fill="#EADDC4" aria-hidden="true"><rect x="2" y="0" width="1" height="1"/><rect x="3" y="0" width="1" height="1"/><rect x="4" y="0" width="1" height="1"/><rect x="9" y="0" width="1" height="1"/><rect x="10" y="0" width="1" height="1"/><rect x="11" y="0" width="1" height="1"/><rect x="1" y="1" width="1" height="1"/><rect x="2" y="1" width="1" height="1"/><rect x="3" y="1" width="1" height="1"/><rect x="4" y="1" width="1" height="1"/><rect x="5" y="1" width="1" height="1"/><rect x="8" y="1" width="1" height="1"/><rect x="9" y="1" width="1" height="1"/><rect x="10" y="1" width="1" height="1"/><rect x="11" y="1" width="1" height="1"/><rect x="12" y="1" width="1" height="1"/><rect x="0" y="2" width="1" height="1"/><rect x="1" y="2" width="1" height="1"/><rect x="5" y="2" width="1" height="1"/><rect x="6" y="2" width="1" height="1"/><rect x="7" y="2" width="1" height="1"/><rect x="8" y="2" width="1" height="1"/><rect x="12" y="2" width="1" height="1"/><rect x="13" y="2" width="1" height="1"/><rect x="0" y="3" width="1" height="1"/><rect x="1" y="3" width="1" height="1"/><rect x="6" y="3" width="1" height="1"/><rect x="7" y="3" width="1" height="1"/><rect x="12" y="3" width="1" height="1"/><rect x="13" y="3" width="1" height="1"/><rect x="0" y="4" width="1" height="1"/><rect x="1" y="4" width="1" height="1"/><rect x="5" y="4" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="7" y="4" width="1" height="1"/><rect x="8" y="4" width="1" height="1"/><rect x="12" y="4" width="1" height="1"/><rect x="13" y="4" width="1" height="1"/><rect x="1" y="5" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/><rect x="3" y="5" width="1" height="1"/><rect x="4" y="5" width="1" height="1"/><rect x="5" y="5" width="1" height="1"/><rect x="8" y="5" width="1" height="1"/><rect x="9" y="5" width="1" height="1"/><rect x="10" y="5" width="1" height="1"/><rect x="11" y="5" width="1" height="1"/><rect x="12" y="5" width="1" height="1"/><rect x="2" y="6" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/><rect x="4" y="6" width="1" height="1"/><rect x="9" y="6" width="1" height="1"/><rect x="10" y="6" width="1" height="1"/><rect x="11" y="6" width="1" height="1"/></svg>UNLIMITED<small>COMING SOON</small></button>
+            <button type="button" class="mini-btn"><svg viewBox="0 0 12 11" shape-rendering="crispEdges" fill="#EADDC4" aria-hidden="true"><path d="M3 0h6v1h2v2h1v5h-1v2H9v1H3v-1H1V8H0V3h1V1h2zM2 3v2h2v2h1v2h2V7h1V5H6V3H5V2H3v1zM9 3v3h2V3z" fill-rule="evenodd"/></svg>MINI GAMES</button>
+        </div>
+    </div></div>
+    <div id="archive" role="dialog" aria-label="Archive" hidden><div class="panel">
+        <button type="button" class="close" aria-label="Close">X</button>
+        <p>PAST VOYAGES</p><div id="days"></div>
+    </div></div>
+
+    <div id="tutorial" class="tutor" role="dialog" aria-modal="true" aria-label="How to play" hidden><div class="sheet">
+        <button type="button" class="skip">SKIP</button>
+        <div class="art"></div><h2></h2><p class="text" aria-live="polite"></p><div class="dots"></div>
+        <nav><button type="button" class="back">BACK</button><button type="button" class="next">NEXT</button></nav>
+    </div></div>
+
+    <section id="voyage-scene" hidden>
+        <button type="button" id="back-arrow" aria-label="Back to home" onclick="event.stopPropagation(); location.reload()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" aria-hidden="true"><path d="M9 4 4 9l5 5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+        <canvas id="sea-canvas" width="160" height="80" role="img" aria-label="A pixelated parchment map"></canvas>
+        <div id="radar" role="timer" aria-label="Seconds left"><span id="seconds">25</span></div>
+        <div id="prompt-wrap">
+            <div id="prompt-card">
+                <span class="stud"></span><span class="stud"></span><span class="stud"></span><span class="stud"></span>
+                <label for="answer">NAME A LANDLOCKED COUNTRY</label>
+                <p id="msg" role="status"></p>
+            </div>
+            <input id="answer" type="text" enterkeyhint="go" placeholder="TYPE HERE" autocomplete="off">
+        </div>
+    </section>
+
+    <div id="rounds" role="img" aria-label="Prompt progress, 7 prompts" hidden><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+    <div id="flight" hidden>
+        <canvas id="flight-canvas" aria-hidden="true"></canvas>
+        <div id="hud"><div id="axis"></div><div id="banner"></div></div>
+        <div id="result" role="status" hidden></div>
+    </div>
+
+    <script>
+        /**
+         * Deterministic PRNG (Mulberry32) so the parchment folds, grain,
+         * and subtle brown edge pixel variations stay consistent on resize.
+         */
+        function createRNG(seed) {
+            let a = seed >>> 0;
+            return function () {
+                a |= 0;
+                a = (a + 0x6D2B79F5) | 0;
+                let t = Math.imul(a ^ (a >>> 15), 1 | a);
+                t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+
+        /**
+         * Renders the crumpled parchment texture at a fine low logical resolution
+         * (pixelSize = 3) so scaling it up produces crisp, stepped pixel squares.
+         */
+        function drawParchment() {
+            const canvas = document.getElementById('parchment-canvas');
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+
+            const pixelSize = 3;
+            const cols = Math.ceil(vw / pixelSize);
+            const rows = Math.ceil(vh / pixelSize);
+
+            canvas.width = cols;
+            canvas.height = rows;
+            ctx.imageSmoothingEnabled = false;
+
+            const rand = createRNG(1912); // Alfred Wegener's Pangaea theory year
+
+            // Precompute angled paper crease lines across the logical grid
+            const creases = [
+                { x1: 0.08 * cols, y1: 0.00 * rows, x2: 0.42 * cols, y2: 1.00 * rows, w: 3.5, shade: -1 },
+                { x1: 0.62 * cols, y1: 0.00 * rows, x2: 0.25 * cols, y2: 1.00 * rows, w: 4.0, shade: 1 },
+                { x1: 0.00 * cols, y1: 0.34 * rows, x2: 1.00 * cols, y2: 0.62 * rows, w: 3.2, shade: -1 },
+                { x1: 0.85 * cols, y1: 0.00 * rows, x2: 0.58 * cols, y2: 1.00 * rows, w: 3.8, shade: -1 },
+                { x1: 0.00 * cols, y1: 0.78 * rows, x2: 1.00 * cols, y2: 0.22 * rows, w: 3.0, shade: 1 },
+                { x1: 0.18 * cols, y1: 0.00 * rows, x2: 0.88 * cols, y2: 1.00 * rows, w: 2.8, shade: -1 }
+            ];
+
+            // Helper: perpendicular distance from point (px, py) to segment (x1, y1)-(x2, y2)
+            function distToSegment(px, py, c) {
+                const dx = c.x2 - c.x1;
+                const dy = c.y2 - c.y1;
+                const lenSq = dx * dx + dy * dy || 1;
+                const t = Math.max(0, Math.min(1, ((px - c.x1) * dx + (py - c.y1) * dy) / lenSq));
+                const projX = c.x1 + t * dx;
+                const projY = c.y1 + t * dy;
+                return Math.hypot(px - projX, py - projY);
+            }
+
+            // Palette steps from light highlight to dark crease
+            const PALETTE = [
+                '#EFE4CE', // soft light highlight
+                '#EADDC4', // base parchment
+                '#E2D3B6', // mid-light parchment
+                '#D5C3A1', // subtle crease shadow
+                '#C2AE8B'  // deep crease / edge vignette
+            ];
+
+            const cx = cols / 2;
+            const cy = rows / 2;
+            const maxDist = Math.hypot(cx, cy) || 1;
+
+            for (let y = 0; y < rows; y++) {
+                for (let x = 0; x < cols; x++) {
+                    const d = Math.hypot(x - cx, y - cy) / maxDist;
+                    let value = d * 1.15;
+
+                    for (let i = 0; i < creases.length; i++) {
+                        const c = creases[i];
+                        const dist = distToSegment(x, y, c);
+                        if (dist < c.w) {
+                            const strength = (1 - dist / c.w) * 0.48;
+                            value += c.shade * -strength;
+                        }
+                    }
+
+                    // Pixelated paper grain noise
+                    value += (rand() - 0.5) * 0.65;
+
+                    let idx;
+                    if (value < 0.12) idx = 0;
+                    else if (value < 0.42) idx = 1;
+                    else if (value < 0.72) idx = 2;
+                    else if (value < 1.05) idx = 3;
+                    else idx = 4;
+
+                    ctx.fillStyle = PALETTE[idx];
+                    ctx.fillRect(x, y, 1, 1);
+                }
+            }
+        }
+
+        /**
+         * Pixel-art Pangaea: thick brown coastline, faint land tint,
+         * antique-map ripple lines in the ocean and dashed continent seams.
+         */
+        function drawPixelWorldMap() {
+            const canvas = document.getElementById('map-canvas');
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+
+            const PX = 3;
+            const cols = canvas.width = Math.ceil(window.innerWidth / PX);
+            const rows = canvas.height = Math.ceil(window.innerHeight / PX);
+            const rand = createRNG(1984);
+
+            // Clockwise from the north-west, on a 100 x 120 grid. The eastern bite is the Tethys Sea.
+            const coast = [[14,14],[22,9],[30,11],[36,6],[44,7],[50,13],[57,8],[64,10],[70,4],[80,3],[88,8],[97,10],[92,17],[98,23],[90,27],[95,33],[87,37],[82,32],[76,38],[79,44],[70,45],[63,42],[58,47],[51,53],[57,58],[64,57],[71,62],[65,67],[72,70],[70,78],[78,76],[86,72],[96,78],[99,86],[92,93],[84,91],[80,100],[70,108],[58,115],[47,112],[38,117],[32,108],[25,112],[22,104],[18,94],[12,86],[10,76],[16,69],[22,64],[31,63],[35,58],[31,53],[24,53],[20,48],[14,50],[9,44],[13,38],[8,32],[2,26],[8,20]];
+            const islands = [
+                [[79,49],[85,46],[91,49],[88,54],[82,55]],
+                [[68,49],[74,48],[77,52],[72,54]],
+                [[2,62],[6,59],[8,64],[4,66]]
+            ];
+            const seams = [
+                [[20,48],[31,49],[41,47],[51,53]],
+                [[41,47],[47,35],[45,23],[50,13]],
+                [[68,9],[65,21],[68,33],[63,42]],
+                [[35,58],[31,70],[37,83],[30,96],[32,108]],
+                [[72,70],[57,83],[52,96],[58,115]],
+                [[57,83],[69,90],[80,100]]
+            ];
+
+            // Fit to screen without badly distorting the shape
+            const sy = rows * 0.94 / 114;
+            const sx = Math.min(cols * 0.96 / 97, sy * 1.35);
+            const fy = Math.min(sy, sx * 1.35);
+            const place = ([x, y]) => [cols / 2 + (x - 50) * sx, rows / 2 + (y - 60) * fy];
+
+            // Break straight edges into ragged coastline
+            function rough(a, b, depth, out) {
+                const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+                if (depth === 0 || len < 4) { out.push(a); return; }
+                const k = (rand() - 0.5) * 0.36;
+                const m = [(a[0] + b[0]) / 2 - (b[1] - a[1]) * k, (a[1] + b[1]) / 2 + (b[0] - a[0]) * k];
+                rough(a, m, depth - 1, out);
+                rough(m, b, depth - 1, out);
+            }
+
+            const land = new Uint8Array(cols * rows);
+            [coast, ...islands].forEach(shape => {
+                const pts = shape.map(place), poly = [];
+                pts.forEach((p, i) => rough(p, pts[(i + 1) % pts.length], 4, poly));
+                for (let y = 0; y < rows; y++) {
+                    const xs = [];
+                    poly.forEach((a, i) => {
+                        const b = poly[(i + 1) % poly.length];
+                        if ((a[1] > y) !== (b[1] > y)) xs.push(a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0]));
+                    });
+                    xs.sort((p, q) => p - q);
+                    for (let i = 0; i + 1 < xs.length; i += 2) {
+                        for (let x = Math.max(0, Math.ceil(xs[i])); x < Math.min(cols, xs[i + 1]); x++) land[y * cols + x] = 1;
+                    }
+                }
+            });
+
+            // Distance (in pixels) of every cell from the shoreline
+            const dist = new Uint8Array(cols * rows).fill(255);
+            const queue = [];
+            for (let i = 0; i < land.length; i++) {
+                const x = i % cols;
+                if ((x > 0 && land[i - 1] !== land[i]) || (x < cols - 1 && land[i + 1] !== land[i]) ||
+                    (i >= cols && land[i - cols] !== land[i]) || (i + cols < land.length && land[i + cols] !== land[i])) {
+                    dist[i] = 0;
+                    queue.push(i);
+                }
+            }
+            for (let q = 0; q < queue.length; q++) {
+                const i = queue[q], x = i % cols, next = dist[i] + 1;
+                if (next > 14) continue;
+                for (const n of [x > 0 ? i - 1 : -1, x < cols - 1 ? i + 1 : -1, i - cols, i + cols]) {
+                    if (n >= 0 && n < land.length && dist[n] > next) { dist[n] = next; queue.push(n); }
+                }
+            }
+
+            function dot(x, y, color) {
+                ctx.fillStyle = color;
+                ctx.fillRect(x, y, 1, 1);
+            }
+            for (let i = 0; i < land.length; i++) {
+                const x = i % cols, y = (i - x) / cols, d = dist[i];
+                if (land[i]) {
+                    if (d < 2) dot(x, y, rand() < 0.8 ? '#4A3228' : '#6B4A38');
+                    else if (d < 5) dot(x, y, 'rgba(122,86,68,0.34)');
+                    else dot(x, y, 'rgba(140,109,88,0.17)');
+                } else if (d === 4) dot(x, y, 'rgba(92,64,51,0.55)');
+                else if (d === 8) dot(x, y, 'rgba(92,64,51,0.32)');
+                else if (d === 13) dot(x, y, 'rgba(92,64,51,0.17)');
+            }
+
+            seams.forEach(line => {
+                let step = 0;
+                for (let j = 0; j + 1 < line.length; j++) {
+                    const a = place(line[j]), b = place(line[j + 1]);
+                    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]));
+                    for (let s = 0; s < n; s++, step++) {
+                        const x = Math.round(a[0] + (b[0] - a[0]) * s / n);
+                        const y = Math.round(a[1] + (b[1] - a[1]) * s / n);
+                        if (step % 7 < 4 && land[y * cols + x]) dot(x, y, '#8C6D58');
+                    }
+                }
+            });
+        }
+
+        // Initial render and responsive resize handling
+        function renderAll() {
+            if (!document.getElementById('voyage-scene').hidden) return;   // home page is hidden
+            drawParchment();
+            drawPixelWorldMap();
+        }
+
+        let resizeTimer;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(renderAll, 100);
+        });
+
+        window.addEventListener('load', renderAll);
+        // Question screen backdrop: a pixelated parchment map (painted once, so typing stays smooth)
+        function drawVoyage() {
+            const canvas = document.getElementById('sea-canvas');
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width = Math.ceil(innerWidth / 4);
+            const H = canvas.height = Math.ceil(innerHeight / 4);
+            const rand = createRNG(1492);
+            const box = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+
+            // smooth value noise for coastlines and paper stains
+            const grid = Array.from({ length: 4096 }, rand);
+            const at = (x, y) => grid[((y & 63) << 6) | (x & 63)];
+            const noise = (x, y) => {
+                const xi = Math.floor(x), yi = Math.floor(y), a = x - xi, b = y - yi;
+                const top = at(xi, yi) * (1 - a) + at(xi + 1, yi) * a;
+                const low = at(xi, yi + 1) * (1 - a) + at(xi + 1, yi + 1) * a;
+                return top * (1 - b) + low * b;
+            };
+            const height = (x, y) => noise(x / 34, y / 34) * 0.65 + noise(x / 13, y / 13) * 0.25 + noise(x / 5, y / 5) * 0.1;
+            const land = (x, y) => height(x, y) > 0.56;
+
+            for (let y = 0; y < H; y++) {
+                for (let x = 0; x < W; x++) {
+                    const edge = Math.min(x, y, W - 1 - x, H - 1 - y) + noise(x / 4, y / 4) * 8;
+                    let c = noise(x / 22 + 20, y / 22 + 20) + rand() * 0.25 > 0.72 ? '#E2D3B6' : '#EADDC4';
+                    if (land(x, y)) {
+                        const coast = !land(x - 1, y) || !land(x + 1, y) || !land(x, y - 1) || !land(x, y + 1);
+                        c = coast ? '#5C4033' : height(x, y) > 0.66 && rand() < 0.2 ? '#A98467' : '#D5B98F';
+                    } else if (land(x - 3, y) || land(x + 3, y) || land(x, y - 3) || land(x, y + 3)) {
+                        if ((x + y) % 2 === 0) c = '#C2AE8B';
+                    }
+                    if (edge < 5) c = '#A98467';
+                    if (edge < 3) c = '#5C4033';
+                    box(x, y, 1, 1, c);
+                }
+            }
+
+            // faint latitude and longitude lines
+            for (let x = 30; x < W; x += 40) for (let y = 0; y < H; y += 3) box(x, y, 1, 1, 'rgba(92,64,51,0.3)');
+            for (let y = 30; y < H; y += 40) for (let x = 0; x < W; x += 3) box(x, y, 1, 1, 'rgba(92,64,51,0.3)');
+
+            // dashed expedition route ending in a red X
+            const endX = W * 0.72, endY = H * 0.74;
+            for (let i = 0; i < 90; i++) {
+                const k = i / 90;
+                if (i % 6 < 3) box(W * 0.14 + (endX - W * 0.14) * k, H * 0.9 + (endY - H * 0.9) * k + Math.sin(k * 9) * 7, 2, 2, '#4A3228');
+            }
+            for (let i = -4; i <= 4; i++) { box(endX + i, endY + i, 2, 2, '#8E1B32'); box(endX + i, endY - i, 2, 2, '#8E1B32'); }
+
+            // compass rose
+            const cx = W - 22, cy = H - 24;
+            for (let i = 0; i < 14; i++) {
+                const w = Math.max(1, Math.round((14 - i) / 3));
+                box(cx - w, cy - i, w * 2, 1, '#5C4033'); box(cx - w, cy + i, w * 2, 1, '#8C6D58');
+                box(cx - i, cy - w, 1, w * 2, '#8C6D58'); box(cx + i, cy - w, 1, w * 2, '#5C4033');
+            }
+            box(cx - 2, cy - 2, 4, 4, '#EADDC4');
+        }
+
+        document.querySelector('.voyage-btn').addEventListener('click', () => {
+            document.querySelectorAll('.title-overlay, #parchment-canvas, #map-canvas, #menu-btn').forEach(el => el.style.display = 'none');
+            document.getElementById('voyage-scene').hidden = false;
+            drawVoyage();
+            let lastWidth = innerWidth;   // ignore height changes from the phone keyboard
+            window.addEventListener('resize', () => {
+                if (innerWidth !== lastWidth) { lastWidth = innerWidth; drawVoyage(); }
+            });
+        }, { once: true });
+        // Answer checking, balloon flight and result box
+        const TIERS = [
+            ['TOURIST TRAP', 10, '100 M', '#8C6D58', 'switzerland austria mongolia nepal bolivia paraguay afghanistan hungary'],
+            ['WELL CHARTED', 25, '500 M', '#6B7345', 'czechia czechrepublic kazakhstan chad mali niger uganda zimbabwe ethiopia serbia'],
+            ['FAR FLUNG', 40, '2,000 M', '#4F6D70', 'slovakia luxembourg belarus uzbekistan rwanda zambia botswana laos bhutan vaticancity vatican'],
+            ['UNCHARTED TERRITORY', 60, '8,000 M', '#6E4A5E', 'liechtenstein sanmarino andorra armenia malawi burkinafaso southsudan lesotho turkmenistan kyrgyzstan'],
+            ['LOST CONTINENT', 80, '30,000 M', '#8E2F3C', 'tajikistan moldova northmacedonia macedonia azerbaijan burundi centralafricanrepublic'],
+            ['PANGAEA RESTORED', 100, '100,000 M', '#B8860B', 'eswatini swaziland']
+        ];
+        const flight = document.getElementById('flight');
+        const sky = document.getElementById('flight-canvas');
+        const answer = document.getElementById('answer');
+        let frame;
+
+        let clock;
+        // One voyage per day, saved in this browser
+        const DAY = new Date().toLocaleDateString('en-CA');
+        const KEY = 'pangaea-run';
+        let mode = 'daily';
+        let run = { day: DAY, results: [], end: null };
+        try {
+            const saved = JSON.parse(localStorage.getItem(KEY));
+            if (saved && saved.day === DAY) run = saved;
+        } catch {}
+        function save() { if (mode !== 'daily') return; try { localStorage.setItem(KEY, JSON.stringify(run)); } catch {} }
+        window.addEventListener('storage', e => { if (e.key === KEY && mode === 'daily') location.reload(); });   // a second tab can't replay
+
+        function startTimer() {
+            document.getElementById('rounds').hidden = false;
+            clearInterval(clock);
+            if (!run.end) { run.end = Date.now() + 25000; save(); }   // a refresh keeps the same deadline
+            const tick = () => {
+                const left = Math.max(0, Math.ceil((run.end - Date.now()) / 1000));
+                document.getElementById('seconds').textContent = left;
+                document.getElementById('radar').classList.toggle('low', left <= 5);
+                if (left === 0) timeUp();
+            };
+            clock = setInterval(tick, 200);
+            tick();
+        }
+        function retry() {
+            cancelAnimationFrame(frame);
+            flight.hidden = true;
+            answer.value = '';
+            document.getElementById('msg').textContent = '';
+            pending = null;
+            answer.focus();
+            startTimer();
+        }
+        function record(entry) {
+            run.results[round] = entry;
+            run.end = null;
+            save();
+        }
+        const nextLabel = () => round === 6 ? 'SEE STATS' : 'NEXT PROMPT';
+        const advance = () => round === 6 ? showStats() : nextRound();
+        function timeUp() {
+            clearInterval(clock);
+            const rare = rareLine();
+            record({ rare, prompt: document.querySelector('label[for="answer"]').textContent, answer: 'No answer', points: 0, level: -1, colour: '#8C6D58' });
+            answer.blur();
+            flight.hidden = false;
+            flight.onclick = null;
+            sky.width = Math.ceil(innerWidth / 2);
+            sky.height = Math.ceil(innerHeight / 2);
+            drawDrift(sky.getContext('2d'), 0, 0);
+            document.querySelectorAll('#rounds i')[round].classList.add('done');
+            document.getElementById('hud').hidden = true;
+            const card = document.getElementById('result');
+            card.className = 'card';
+            card.style.cssText = '--c:#8C6D58';
+            card.innerHTML = `<h2>TIME’S UP</h2><p class="pts">+0</p><p class="rare">${rare}</p><button type="button">${nextLabel()}</button>`;
+            card.hidden = false;
+            card.querySelector('button').onclick = e => { e.stopPropagation(); advance(); };
+        }
+        document.querySelector('.voyage-btn').addEventListener('click', begin, { once: true });
+        if (run.results.length >= 7) document.querySelector('.voyage-btn').textContent = 'VIEW YOUR STATS';
+        function begin() {
+            const done = run.results.length;
+            document.querySelectorAll('#rounds i').forEach((bar, i) => bar.classList.toggle('done', i < done));
+            if (done >= 7) return showStats();
+            loadRound(done);
+        }
+
+        // 8x8 pixel icons: suitcase, compass, sailboat, spyglass, temple, planet
+        const ICONS = ['00111100,00100100,11111111,11011011,11011011,11011011,11111111,00000000',
+            '00111100,01001010,10011001,10111101,10111101,10011001,01000010,00111100',
+            '00010000,00011000,00011100,00011110,00010000,11111111,01111110,00111100',
+            '00000111,00001111,00011110,00111100,01111000,01110000,00101000,01000100',
+            '00011000,01111110,11111111,01011010,01011010,01011010,11111111,11111111',
+            '00000000,00111100,01111110,11111111,11111111,01111110,00111100,00000000'
+        ].map((rows, i) => `<svg class="icon" viewBox="0 0 8 8" width="100%" shape-rendering="crispEdges" fill="${i === 5 ? '#FFE58A' : '#FFF8E8'}">` +
+            rows.split(',').map((r, y) => [...r].map((v, x) => +v ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : '').join('')).join('') +
+            (i === 5 ? '<rect x="0" y="4" width="8" height="1" fill="#C4553F"/>' : '') + '</svg>');
+        const LINES = ['Everyone and their gran goes there.', 'A solid, well-trodden route.', 'Now you’re off the beaten track.',
+            'Few explorers make it this far.', 'You found what the maps forgot.', 'The rarest answer of all!'];
+        
+        // ---- chase camera: scrolling world, flags, landmarks and the ship ----
+        function showStats() {
+            let box = document.getElementById('stats');
+            if (!box) { box = document.createElement('div'); box.id = 'stats'; document.body.append(box); }
+            const total = run.results.reduce((sum, r) => sum + r.points, 0);
+            box.innerHTML = `<div><h2>YOUR VOYAGE</h2><p class="total">${total}<small> / 700 PTS</small></p><ol>${run.results.map(r =>
+                `<li style="--c:${r.colour}"><span>${r.prompt}<b>${r.answer.toUpperCase()}</b>${r.rare ? `<i>${r.rare}</i>` : ''}</span><em>+${r.points}</em></li>`).join('')}</ol>
+                <button type="button">SHARE</button>${mode === 'daily' ? '<p><small>TODAY’S VOYAGE IS COMPLETE</small></p>' : ''}${mode === 'unlimited' ? '<button type="button" id="again">NEW VOYAGE</button>' : ''}<button type="button" id="home">HOME</button></div>`;
+            const share = box.querySelector('button');
+            box.querySelector('#home').onclick = () => location.reload();
+            if (mode === 'unlimited') box.querySelector('#again').onclick = unlimited;
+            share.onclick = async () => {
+                const text = `PANGAEA ${total}/700 ${run.results.map(r => ['🟫', '🟩', '🟦', '🟪', '🟥', '🟨'][r.level] || '⬛').join('')}`;
+                try { await navigator.clipboard.writeText(text); share.textContent = 'COPIED!'; } catch { share.textContent = 'COPY FAILED'; }
+            };
+            
+        }
+        // Continental drift. The pieces are cut from the home page Pangaea along its seams (same 100 x 120 grid).
+        // c = outline, w = the same land in today's world
+        const PIECES = [
+            { c: [[20,48],[14,50],[9,44],[13,38],[8,32],[2,26],[8,20],[14,14],[22,9],[30,11],[36,6],[44,7],[50,13],[45,23],[47,35],[41,47],[31,49]], w: [[5.0,9.1],[10.1,6.7],[23.1,7.2],[35.7,7.7],[41.2,5.8],[42.0,10.6],[36.1,12.5],[41.2,15.8],[42.8,11.0],[48.3,12.0],[52.1,15.8],[47.9,19.7],[46.2,20.6],[43.7,24.0],[41.6,25.9],[42.0,28.8],[40.7,26.9],[37.8,26.4],[34.9,27.8],[34.9,30.7],[37.4,31.7],[39.1,30.7],[38.6,33.1],[40.7,33.6],[40.7,36.5],[42.8,36.5],[42.0,37.4],[39.5,35.5],[35.7,33.1],[31.1,29.8],[27.7,25.9],[29.4,29.8],[26.5,25.0],[23.5,21.6],[23.5,17.8],[18.9,13.4],[12.6,11.5],[6.3,14.4],[9.2,12.5],[5.9,11.0]] },
+            { c: [[50,13],[57,8],[64,10],[68,9],[65,21],[68,33],[63,42],[58,47],[51,53],[41,47],[47,35],[45,23]], w: [[71.8,23.0],[71.8,20.2],[74.8,19.7],[73.5,17.8],[77.7,15.8],[79.0,13.4],[80.2,14.9],[84.0,14.4],[88.2,12.0],[84.8,12.0],[83.6,10.6],[85.7,9.1],[84.8,9.1],[82.7,11.0],[83.2,12.5],[80.2,12.5],[77.7,12.5],[78.1,11.0],[81.9,7.7],[87.4,6.7],[92.4,8.6],[100.8,7.7],[100.8,14.4],[96.6,19.2],[92.4,20.2],[87.8,21.1],[85.3,23.0],[84.0,21.6],[81.1,19.2],[83.2,21.6],[82.3,22.6],[79.0,19.7],[76.9,20.2],[75.2,23.0]] },
+            { c: [[68,9],[70,4],[80,3],[88,8],[97,10],[92,17],[98,23],[90,27],[95,33],[87,37],[82,32],[76,38],[79,44],[70,45],[63,42],[68,33],[65,21]], w: [[100.8,7.7],[106.3,5.8],[119.7,3.8],[130.2,6.2],[142.8,7.2],[150.8,8.2],[150.8,9.6],[143.6,12.0],[141.5,16.3],[140.7,12.5],[135.2,12.5],[132.3,14.9],[134.4,18.7],[129.8,24.0],[128.5,22.1],[126.4,22.1],[126.8,26.4],[121.8,31.2],[120.1,36.0],[119.3,40.3],[116.8,37.0],[116.3,32.6],[113.4,30.2],[109.2,26.4],[104.2,28.8],[99.5,28.3],[96.6,26.4],[90.7,23.5],[86.9,23.0],[87.8,21.1],[92.4,20.2],[96.6,19.2],[100.8,14.4]] },
+            { c: [[20,48],[31,49],[41,47],[51,53],[57,58],[64,57],[71,62],[65,67],[72,70],[57,83],[52,96],[58,115],[47,112],[38,117],[32,108],[30,96],[37,83],[31,70],[35,58],[31,53],[24,53]], w: [[68.5,33.6],[68.9,30.2],[71.4,26.4],[73.1,23.5],[79.8,23.0],[80.2,25.0],[84.0,25.9],[89.0,25.9],[90.7,23.5],[95.8,26.4],[99.5,29.3],[100.8,30.2],[97.4,33.1],[93.7,34.6],[90.3,27.4],[89.5,27.4],[91.6,32.2],[93.7,35.5],[97.0,35.0],[95.8,38.4],[92.4,42.2],[92.4,48.5],[90.3,51.4],[88.6,55.2],[84.0,57.6],[82.7,54.7],[80.6,49.4],[81.1,44.6],[79.4,41.3],[79.4,38.9],[72.2,38.9],[70.1,36.5]] },
+            { c: [[35,58],[31,70],[37,83],[30,96],[32,108],[25,112],[22,104],[18,94],[12,86],[10,76],[16,69],[22,64],[31,63]], w: [[42.8,36.5],[45.4,35.0],[49.6,36.0],[54.2,38.9],[60.9,43.7],[59.2,47.5],[58.4,51.4],[55.4,54.2],[51.7,57.6],[49.1,60.5],[48.3,63.4],[46.6,65.8],[44.5,65.8],[45.4,61.0],[45.8,55.2],[46.2,49.4],[43.7,47.5],[41.6,43.2],[43.3,39.8]] },
+            { c: [[72,70],[70,78],[78,76],[69,90],[57,83]], w: [[104.2,29.3],[106.3,32.6],[107.9,37.0],[109.2,34.6],[112.1,30.7],[113.4,29.8],[112.6,27.8],[108.4,25.0],[105.4,26.9]] },
+            { c: [[78,76],[86,72],[96,78],[99,86],[92,93],[84,91],[80,100],[69,90]], w: [[123.5,51.4],[123.5,57.1],[126.8,57.1],[130.6,55.7],[133.6,57.6],[137.3,59.5],[139.9,54.2],[136.9,49.9],[135.2,46.1],[134.4,49.0],[132.7,46.6],[130.6,46.6],[126.8,49.0]] },
+            { c: [[57,83],[69,90],[80,100],[70,108],[58,115],[52,96]], w: [[4.2,78.2],[33.6,75.8],[49.6,71.5],[52.5,76.3],[67.2,75.4],[84.0,73.9],[98.7,72.5],[113.4,72.5],[134.4,72.5],[147.0,75.4],[147.0,82.1],[75.6,82.1],[4.2,82.1]] },
+            { c: [[79,49],[85,46],[91,49],[88,54],[82,55]], w: [[130.2,25.9],[132.7,24.0],[134.8,23.5],[135.2,20.6],[136.5,19.7],[134.8,19.2],[134.0,22.6],[131.0,24.0]] },
+            { c: [[68,49],[74,48],[77,52],[72,54]], w: [[94.1,52.8],[93.7,49.0],[96.2,46.6],[96.6,48.5],[95.3,52.8]] },
+            { c: [[2,62],[6,59],[8,64],[4,66]], w: [[56.7,12.0],[53.8,9.6],[52.5,7.2],[45.4,3.4],[50.4,1.4],[62.2,1.0],[68.0,3.8],[66.4,7.2],[58.8,9.6]] }
+        ];
+        // ragged coast, seeded by the edge itself so neighbouring pieces still fit like a jigsaw
+        function ragged(a, b) {
+            const flip = a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]);
+            const [from, to] = flip ? [b, a] : [a, b];
+            const rand = createRNG(from[0] * 1e6 + from[1] * 1e4 + to[0] * 100 + to[1]);
+            const out = [from];
+            (function split(p, q, depth) {
+                if (!depth) { out.push(q); return; }
+                const k = (rand() - 0.5) * 0.36;
+                const mid = [(p[0] + q[0]) / 2 - (q[1] - p[1]) * k, (p[1] + q[1]) / 2 + (q[0] - p[0]) * k];
+                split(p, mid, depth - 1); split(mid, q, depth - 1);
+            })(from, to, 3);
+            if (flip) out.reverse();
+            return out.slice(0, -1);
+        }
+        // walk both outlines by distance, keeping every corner of each, so one can melt into the other
+        function walk(poly) {
+            const area = poly.reduce((s, a, i) => { const b = poly[(i + 1) % poly.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0);
+            const pts = area < 0 ? [...poly].reverse() : [...poly];
+            let first = 0;                                      // both start at the north-west corner
+            pts.forEach((q, i) => { if (q[0] + q[1] < pts[first][0] + pts[first][1]) first = i; });
+            const ring = [...pts.slice(first), ...pts.slice(0, first), pts[first]];
+            const run = [0];
+            for (let i = 1; i < ring.length; i++) run.push(run[i - 1] + Math.hypot(ring[i][0] - ring[i - 1][0], ring[i][1] - ring[i - 1][1]));
+            const total = run[run.length - 1], stops = run.slice(0, -1).map(v => v / total);
+            return { stops, at: u => {
+                let i = 1;
+                while (i < ring.length - 1 && run[i] < u * total) i++;
+                const k = (u * total - run[i - 1]) / (run[i] - run[i - 1] || 1);
+                return [0, 1].map(j => ring[i - 1][j] + (ring[i][j] - ring[i - 1][j]) * k);
+            } };
+        }
+        PIECES.forEach(piece => {
+            const now = walk(piece.w), then = walk(piece.c.flatMap((a, i) => ragged(a, piece.c[(i + 1) % piece.c.length])));
+            const stops = [...now.stops, ...then.stops].sort((a, b) => a - b);
+            piece.pairs = stops.map(u => [now.at(u), then.at(u)]);
+        });
+        const layer = document.createElement('canvas');
+        function drawDrift(g, p, glow) {
+            const cols = g.canvas.width, rows = g.canvas.height;
+            const mix = ([a, b]) => [a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p];
+            const shapes = PIECES.map(piece => ({ edge: piece.pairs.map(mix) }));
+            // camera closes in as the land gathers, leaving room for the banner and score card
+            const all = shapes.flatMap(s => s.edge), xs = all.map(q => q[0]), ys = all.map(q => q[1]);
+            const left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...ys), bottom = Math.max(...ys);
+            const sy = rows * 0.64 / (bottom - top), sx = Math.min(cols * 0.97 / (right - left), sy * 1.35), fy = Math.min(sy, sx * 1.35);
+            const place = ([x, y]) => [cols / 2 + (x - (left + right) / 2) * sx, rows * 0.43 + (y - (top + bottom) / 2) * fy];
+
+            const land = new Uint8Array(cols * rows), seam = new Uint8Array(cols * rows);
+            shapes.forEach(shape => {
+                const poly = shape.edge.map(place);
+                for (let y = 0; y < rows; y++) {
+                    const hits = [];
+                    poly.forEach((a, i) => {
+                        const b = poly[(i + 1) % poly.length];
+                        if ((a[1] > y) !== (b[1] > y)) hits.push(a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0]));
+                    });
+                    hits.sort((a, b) => a - b);
+                    for (let i = 0; i + 1 < hits.length; i += 2)
+                        for (let x = Math.max(0, Math.ceil(hits[i])); x < Math.min(cols, hits[i + 1]); x++) land[y * cols + x] = 1;
+                }
+                let step = 0;
+                poly.forEach((a, i) => {
+                    const b = poly[(i + 1) % poly.length], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]));
+                    for (let s = 0; s < n; s++, step++) {
+                        const x = Math.round(a[0] + (b[0] - a[0]) * s / n), y = Math.round(a[1] + (b[1] - a[1]) * s / n);
+                        if (p > 0.5 && step % 7 < 4 && x >= 0 && x < cols && y >= 0 && y < rows) seam[y * cols + x] = 1;
+                    }
+                });
+            });
+
+            // distance from the shore, for the thick coastline and antique ripple lines
+            const dist = new Uint8Array(cols * rows).fill(255), queue = [];
+            for (let i = 0; i < land.length; i++) {
+                const x = i % cols;
+                if ((x > 0 && land[i - 1] !== land[i]) || (x < cols - 1 && land[i + 1] !== land[i]) ||
+                    (i >= cols && land[i - cols] !== land[i]) || (i + cols < land.length && land[i + cols] !== land[i])) { dist[i] = 0; queue.push(i); }
+            }
+            for (let q = 0; q < queue.length; q++) {
+                const i = queue[q], x = i % cols, next = dist[i] + 1;
+                if (next > 9) continue;
+                for (const n of [x > 0 ? i - 1 : -1, x < cols - 1 ? i + 1 : -1, i - cols, i + cols])
+                    if (n >= 0 && n < land.length && dist[n] > next) { dist[n] = next; queue.push(n); }
+            }
+
+            layer.width = cols; layer.height = rows;
+            const ink = layer.getContext('2d'), image = ink.createImageData(cols, rows);
+            for (let i = 0; i < land.length; i++) {
+                const d = dist[i];
+                let c = null;
+                if (land[i]) c = d < 2 ? [74, 50, 40, 255] : seam[i] ? [140, 109, 88, 255] : d < 5 ? [122, 86, 68, 87] : [140, 109, 88, 43];
+                else if (d === 4 || d === 8) c = [92, 64, 51, d === 4 ? 120 : 60];
+                if (glow > 0 && d >= 2 && d <= 3 && !land[i]) c = [222, 154, 30, Math.round(255 * glow)];
+                if (c) image.data.set(c, i * 4);
+            }
+            ink.putImageData(image, 0, 0);
+            g.imageSmoothingEnabled = false;
+            g.fillStyle = '#EADDC4'; g.fillRect(0, 0, cols, rows);
+            g.drawImage(document.getElementById('parchment-canvas'), 0, 0, cols, rows);   // same paper as the home page
+            g.drawImage(layer, 0, 0);
+        }
+
+        function launch(level) {
+            clearInterval(clock);
+            cancelAnimationFrame(frame);
+            const [name, points, , colour] = TIERS[level];
+            const rare = run.results[round].rare;
+            const drift = `${Math.round((level + 1) / TIERS.length * 100)}% REUNITED`;
+            document.querySelectorAll('#rounds i')[round].classList.add('done');
+            
+            const $ = id => document.getElementById(id);
+            const card = $('result'), banner = $('banner'), axis = $('axis');
+            card.hidden = true;
+            flight.hidden = false;
+            $('hud').hidden = false;
+            banner.textContent = '';
+            axis.hidden = true;
+            const g = sky.getContext('2d');
+            $('rounds').hidden = true;
+            const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const tops = [0.13, 0.7, 1.7, 2.8, 4, 5.3];
+            const CHARGE = 0.8, SEG = 1.2, length = still ? 0 : CHARGE + (level + 1) * SEG;
+            let start = performance.now(), passed = -1;
+            flight.onclick = () => { if (card.hidden) start = performance.now() - (length + (level === 5 ? 2 : 0)) * 1000; };
+            (function step(now) {
+                const t = Math.max(0, (now - start) / 1000);
+                const wantW = Math.ceil(flight.clientWidth / 2), wantH = Math.ceil(flight.clientHeight / 2);
+                if (sky.width !== wantW || sky.height !== wantH) { sky.width = wantW; sky.height = wantH; }
+                const done = t >= length;
+                const run = done ? level + 1 : Math.max(0, t - CHARGE) / SEG;
+                const seg = Math.min(level, Math.floor(run)), f = Math.min(1, run - seg);
+                const ease = f * f * f * (f * (f * 6 - 15) + 10);   // surge, then hang at each tier
+                const steps = done ? level + 1 : t < CHARGE ? 0 : seg + ease;
+                drawDrift(g, steps / TIERS.length, level === 5 && done ? (still ? 0.8 : Math.min(1, t - length) * 0.8) : 0);
+                const W = sky.width, H = sky.height;
+                const box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+                const reached = done ? level : run >= 1 ? Math.min(level, Math.floor(run) - 1) : -1;
+                while (passed < reached) {                       // stamp each tier as it is passed
+                    passed++;
+                    
+                    banner.style.setProperty('--c', TIERS[passed][3]);
+                    banner.textContent = TIERS[passed][0];
+                    banner.classList.remove('pop'); flight.classList.remove('shake'); void banner.offsetWidth;
+                    banner.classList.add('pop'); flight.classList.add('shake');
+                    if (navigator.vibrate) navigator.vibrate(20 + passed * 15);
+                }
+                const since = t - length;
+                if (!still && level < 5 && since >= 0 && since < 2.5) {   // confetti, more for rarer
+                    const rand = createRNG(31);
+                    for (let i = 0; i < 30 + level * 45; i++) {
+                        const a = rand() * 6.28, v = (0.2 + rand()) * W * 0.6;
+                        box(W / 2 + Math.cos(a) * v * since, H * 0.3 + Math.sin(a) * v * since + since * since * H * 0.22, 2, 3, [colour, '#FFF8E8', '#FFD666'][i % 3]);
+                    }
+                }
+                if (done && card.hidden && (still || t > length + (level === 5 ? 2 : 0.8))) {
+                    banner.textContent = '';
+                    card.className = 'card';
+                    card.style.cssText = `--c:${colour};` ;
+                    card.innerHTML = `<div class="row">${ICONS[level]}<h2>${name}</h2><p class="pts">+0</p></div><p>${answer.value.toUpperCase()} · ${drift}</p><p class="rare">${rare}</p>
+                        <div class="meter">${TIERS.map((tier, i) => `<i style="--c:${tier[3]}" class="${i <= level ? 'on' : ''}"></i>`).join('')}</div>
+                        <button type="button">${nextLabel()}</button>`;
+                    card.hidden = false;
+                    $('rounds').hidden = false;
+                    const again = card.querySelector('button'), pts = card.querySelector('.pts'), shown = performance.now();
+                    again.onclick = e => { e.stopPropagation(); advance(); };
+                    (function count(at) {
+                        const k = still ? 1 : Math.min(1, Math.max(0, at - shown) / 700);
+                        pts.textContent = `+${Math.round(points * k)}`;
+                        if (k < 1) requestAnimationFrame(count);
+                    })(shown);
+                }
+                frame = requestAnimationFrame(step);
+            })(start);
+        }
+
+        // Spelling help: typos and former names get a "Did you mean...?"
+        const NAMES = ['Switzerland','Austria','Mongolia','Nepal','Bolivia','Paraguay','Afghanistan','Hungary','Czechia','Kazakhstan','Chad','Mali','Niger','Uganda','Zimbabwe','Ethiopia','Serbia','Slovakia','Luxembourg','Belarus','Uzbekistan','Rwanda','Zambia','Botswana','Laos','Bhutan','Vatican City','Liechtenstein','San Marino','Andorra','Armenia','Malawi','Burkina Faso','South Sudan','Lesotho','Turkmenistan','Kyrgyzstan','Tajikistan','Moldova','North Macedonia','Azerbaijan','Burundi','Central African Republic','Eswatini'];
+        const OLD = { swaziland: 'Eswatini', macedonia: 'North Macedonia', czechrepublic: 'Czechia', uppervolta: 'Burkina Faso', rhodesia: 'Zimbabwe', northernrhodesia: 'Zambia', basutoland: 'Lesotho', nyasaland: 'Malawi', bechuanaland: 'Botswana', byelorussia: 'Belarus', moldavia: 'Moldova', kirghizia: 'Kyrgyzstan', turkmenia: 'Turkmenistan', holysee: 'Vatican City', vatican: 'Vatican City', urundi: 'Burundi', ubangishari: 'Central African Republic' };
+        const NOT_TYPOS = ['australia', 'slovenia', 'gambia', 'nigeria', 'malta'];   // real countries with coasts
+        const clean = text => text.normalize('NFD').toLowerCase().replace(/[^a-z]/g, '');
+        function edits(a, b) {
+            const d = [...Array(a.length + 1)].map((_, i) => [i, ...Array(b.length).fill(0)]);
+            for (let j = 0; j <= b.length; j++) d[0][j] = j;
+            for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+                d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+                if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+            }
+            return d[a.length][b.length];
+        }
+        function suggest(word) {
+            if (OLD[word]) return OLD[word];
+            if (word.length < 3 || NOT_TYPOS.includes(word)) return null;
+            let best = null, score = 99;
+            [...NAMES.map(n => [clean(n), n]), ...Object.entries(OLD)].forEach(([key, name]) => {
+                const d = edits(word, key);
+                if (d < score && d <= Math.max(1, Math.floor(key.length / 4))) { best = name; score = d; }
+            });
+            return best;
+        }
+        // Prompts 2 to 7: tiers split by "|", most common first
+        const ROUNDS = [
+            ['NAME AN ISLAND COUNTRY', 'Japan,United Kingdom,Australia,New Zealand,Jamaica,Madagascar,Cuba,Iceland|Ireland,Philippines,Indonesia,Sri Lanka,Fiji,Maldives,Bahamas,Cyprus|Malta,Singapore,Barbados,Mauritius,Seychelles,Haiti,Dominican Republic,Trinidad and Tobago,Papua New Guinea|Samoa,Tonga,Bahrain,Vanuatu,Solomon Islands,Cabo Verde,Saint Lucia,Grenada,Dominica|Antigua and Barbuda,Saint Kitts and Nevis,Saint Vincent and the Grenadines,Comoros,Timor-Leste,Brunei,Kiribati,Palau,Marshall Islands,Tuvalu,Micronesia,São Tomé and Príncipe|Nauru'],
+            ['NAME A COUNTRY WITHOUT H, C OR A', 'Egypt,United Kingdom,Turkey|Sweden,Belgium,Peru|Fiji,Yemen,Niger|Togo,Luxembourg,Montenegro,Benin|Belize,Burundi,Brunei,Timor-Leste|Djibouti'],
+            ['NAME A COUNTRY WITH A CRESCENT ON ITS FLAG', 'Turkey,Pakistan|Algeria,Malaysia,Tunisia|Singapore,Libya,Maldives|Azerbaijan,Uzbekistan,Mauritania,Nepal|Turkmenistan,Moldova,Croatia|Comoros'],
+            ['NAME A FORMER SOVIET COUNTRY', 'Russia,Ukraine|Kazakhstan,Belarus,Georgia|Lithuania,Latvia,Estonia|Uzbekistan,Armenia,Azerbaijan|Turkmenistan,Kyrgyzstan,Moldova|Tajikistan'],
+            ['NAME A COUNTRY ON THE EQUATOR', 'Brazil,Ecuador,Kenya|Colombia,Indonesia|Uganda,DR Congo,Somalia|Gabon,Republic of the Congo,Maldives|São Tomé and Príncipe|Kiribati'],
+            ['NAME A COUNTRY ON THE MEDITERRANEAN', 'Spain,Italy,Greece,France|Egypt,Turkey,Morocco|Croatia,Cyprus,Algeria,Tunisia,Libya,Israel|Malta,Lebanon,Albania,Syria|Montenegro,Slovenia,Bosnia and Herzegovina,Palestine|Monaco']
+        ];
+        const WORLD = 'Afghanistan,Albania,Algeria,Andorra,Angola,Antigua and Barbuda,Argentina,Armenia,Australia,Austria,Azerbaijan,Bahamas,Bahrain,Bangladesh,Barbados,Belarus,Belgium,Belize,Benin,Bhutan,Bolivia,Bosnia and Herzegovina,Botswana,Brazil,Brunei,Bulgaria,Burkina Faso,Burundi,Cabo Verde,Cambodia,Cameroon,Canada,Central African Republic,Chad,Chile,China,Colombia,Comoros,Republic of the Congo,DR Congo,Costa Rica,Croatia,Cuba,Cyprus,Czechia,Denmark,Djibouti,Dominica,Dominican Republic,Ecuador,Egypt,El Salvador,Equatorial Guinea,Eritrea,Estonia,Eswatini,Ethiopia,Fiji,Finland,France,Gabon,Gambia,Georgia,Germany,Ghana,Greece,Grenada,Guatemala,Guinea,Guinea-Bissau,Guyana,Haiti,Honduras,Hungary,Iceland,India,Indonesia,Iran,Iraq,Ireland,Israel,Italy,Ivory Coast,Jamaica,Japan,Jordan,Kazakhstan,Kenya,Kiribati,Kuwait,Kyrgyzstan,Laos,Latvia,Lebanon,Lesotho,Liberia,Libya,Liechtenstein,Lithuania,Luxembourg,Madagascar,Malawi,Malaysia,Maldives,Mali,Malta,Marshall Islands,Mauritania,Mauritius,Mexico,Micronesia,Moldova,Monaco,Mongolia,Montenegro,Morocco,Mozambique,Myanmar,Namibia,Nauru,Nepal,Netherlands,New Zealand,Nicaragua,Niger,Nigeria,North Korea,North Macedonia,Norway,Oman,Pakistan,Palau,Palestine,Panama,Papua New Guinea,Paraguay,Peru,Philippines,Poland,Portugal,Qatar,Romania,Russia,Rwanda,Saint Kitts and Nevis,Saint Lucia,Saint Vincent and the Grenadines,Samoa,San Marino,São Tomé and Príncipe,Saudi Arabia,Senegal,Serbia,Seychelles,Sierra Leone,Singapore,Slovakia,Slovenia,Solomon Islands,Somalia,South Africa,South Korea,South Sudan,Spain,Sri Lanka,Sudan,Suriname,Sweden,Switzerland,Syria,Tajikistan,Tanzania,Thailand,Timor-Leste,Togo,Tonga,Trinidad and Tobago,Tunisia,Turkey,Turkmenistan,Tuvalu,Uganda,Ukraine,United Arab Emirates,United Kingdom,United States,Uruguay,Uzbekistan,Vanuatu,Vatican City,Venezuela,Vietnam,Yemen,Zambia,Zimbabwe'.split(',');
+        const OTHER = 'UK=United Kingdom,Britain=United Kingdom,Great Britain=United Kingdom,Turkiye=Turkey,East Timor=Timor-Leste,DRC=DR Congo,Democratic Republic of the Congo=DR Congo,Congo=Republic of the Congo,Bosnia=Bosnia and Herzegovina,Sao Tome=São Tomé and Príncipe,Ceylon=Sri Lanka,Eire=Ireland,New Hebrides=Vanuatu,Ellice Islands=Tuvalu,Gilbert Islands=Kiribati,Western Samoa=Samoa,Cape Verde=Cabo Verde,Malagasy Republic=Madagascar,Pleasant Island=Nauru,PNG=Papua New Guinea,FSM=Micronesia,Trinidad=Trinidad and Tobago,Antigua=Antigua and Barbuda,St Kitts=Saint Kitts and Nevis,St Vincent=Saint Vincent and the Grenadines,St Lucia=Saint Lucia,St Kitts and Nevis=Saint Kitts and Nevis,St Vincent and the Grenadines=Saint Vincent and the Grenadines';
+        const ACCEPT = {};
+        let round = 0, pending = null, set, rarest = [];
+        const rareLine = given => { const left = rarest.filter(n => n !== given); return left.length ? `${rarest.includes(given) ? 'ALSO AS RARE' : 'RAREST'}: ${left[Math.floor(Math.random() * left.length)].toUpperCase()}` : 'YOU FOUND THE RAREST!'; };
+        const FORMER = { ...OLD };
+        const FIRST = ['NAME A LANDLOCKED COUNTRY', TIERS.map(tier => NAMES.filter(n => tier[4].split(' ').includes(clean(n))).join(',')).join('|')];
+        const EXTRA = [
+            ['NAME A COUNTRY IN SOUTH AMERICA', 'Brazil,Argentina|Peru,Colombia,Chile|Venezuela,Bolivia|Ecuador,Uruguay|Paraguay,Guyana|Suriname'],
+            ['NAME A COUNTRY ENDING IN STAN', 'Pakistan|Afghanistan|Kazakhstan|Uzbekistan|Turkmenistan,Kyrgyzstan|Tajikistan'],
+            ['NAME A COUNTRY THAT BORDERS CHINA', 'India,Russia|Mongolia,North Korea|Pakistan,Nepal,Vietnam|Myanmar,Afghanistan,Kazakhstan|Laos,Kyrgyzstan|Bhutan,Tajikistan'],
+            ['NAME A COUNTRY THAT BORDERS BRAZIL', 'Argentina|Peru,Colombia|Uruguay,Venezuela|Bolivia,Paraguay|Guyana,France|Suriname'],
+            ['NAME A CENTRAL AMERICAN COUNTRY', 'Panama|Costa Rica|Guatemala|Honduras|Nicaragua,El Salvador|Belize'],
+            ['NAME A COUNTRY ON THE BALTIC SEA', 'Sweden,Poland|Germany,Finland|Denmark|Estonia,Latvia|Lithuania|Russia'],
+            ['NAME A COUNTRY THE DANUBE TOUCHES', 'Germany,Austria|Hungary,Romania|Serbia|Bulgaria,Slovakia|Croatia,Ukraine|Moldova']
+        ];
+        // Unlimited-only prompts: [question, tiers, other spellings]
+        const NICHE = [
+            ['NAME A ROMAN EMPEROR', 'Augustus,Nero|Caligula,Constantine|Marcus Aurelius,Hadrian,Claudius|Tiberius,Trajan,Commodus|Vespasian,Titus,Diocletian,Caracalla|Domitian,Nerva,Antoninus Pius,Septimius Severus,Aurelian,Elagabalus,Justinian,Theodosius,Galba,Otho,Vitellius,Pertinax,Valerian,Julian,Honorius', 'Octavian=Augustus'],
+            ['NAME A WIFE OF HENRY VIII', 'Anne Boleyn|Catherine of Aragon|Jane Seymour|Catherine Howard|Anne of Cleves|Catherine Parr', 'Katherine of Aragon=Catherine of Aragon,Katherine Howard=Catherine Howard,Katherine Parr=Catherine Parr'],
+            ['NAME A US PRESIDENT FROM BEFORE 1900', 'Washington,Lincoln|Jefferson,Adams,Grant|Madison,Jackson,Monroe|Cleveland,McKinley,Johnson|Polk,Van Buren,Buchanan,Garfield,Taylor|Harrison,Tyler,Fillmore,Pierce,Hayes,Arthur', 'George Washington=Washington,Abraham Lincoln=Lincoln,Thomas Jefferson=Jefferson,John Adams=Adams,John Quincy Adams=Adams,Ulysses Grant=Grant,James Madison=Madison,Andrew Jackson=Jackson,James Monroe=Monroe,Grover Cleveland=Cleveland,William McKinley=McKinley,Andrew Johnson=Johnson,James Polk=Polk,Martin Van Buren=Van Buren,James Buchanan=Buchanan,James Garfield=Garfield,Zachary Taylor=Taylor,William Henry Harrison=Harrison,Benjamin Harrison=Harrison,John Tyler=Tyler,Millard Fillmore=Fillmore,Franklin Pierce=Pierce,Rutherford Hayes=Hayes,Chester Arthur=Arthur'],
+            ['NAME AN ANCIENT WONDER OF THE WORLD', 'Great Pyramid|Hanging Gardens|Colossus of Rhodes|Lighthouse of Alexandria|Statue of Zeus,Temple of Artemis|Mausoleum at Halicarnassus', 'Pyramids=Great Pyramid,Great Pyramid of Giza=Great Pyramid,Hanging Gardens of Babylon=Hanging Gardens,Colossus=Colossus of Rhodes,Pharos=Lighthouse of Alexandria,Zeus=Statue of Zeus,Artemis=Temple of Artemis,Mausoleum=Mausoleum at Halicarnassus'],
+            ['NAME A GREEK LETTER', 'Alpha,Beta,Omega|Delta,Gamma,Pi|Sigma,Theta,Lambda|Epsilon,Phi,Mu|Zeta,Eta,Kappa,Rho,Tau,Psi,Chi,Iota|Nu,Xi,Omicron,Upsilon', ''],
+            ['NAME A MOON OF SATURN', 'Titan|Enceladus|Rhea,Mimas|Iapetus,Dione|Tethys,Hyperion,Phoebe|Janus,Pan,Atlas,Prometheus,Pandora,Epimetheus,Calypso,Telesto,Helene,Daphnis,Methone,Pallene', '']
+        ];
+        const FOOD = [
+            ['NAME A FOOD NATIVE TO FRANCE', 'Croissant,Baguette|Crêpe,Macaron,Ratatouille|Quiche,Escargot,Brie,Crème Brûlée|Camembert,Éclair,Bouillabaisse,Coq au Vin,Foie Gras|Cassoulet,Beef Bourguignon,Soufflé,Onion Soup,Brioche,Madeleine,Roquefort,Croque Monsieur,Tarte Tatin|Confit de Canard,Tartiflette,Aligot,Gougère,Pissaladière,Clafoutis,Kouign-amann,Profiterole,Salade Niçoise,Quenelle', 'French Onion Soup=Onion Soup,Boeuf Bourguignon=Beef Bourguignon,Snails=Escargot,Duck Confit=Confit de Canard,Nicoise Salad=Salade Niçoise'],
+            ['NAME A FOOD NATIVE TO ITALY', 'Pizza,Pasta|Lasagne,Spaghetti,Gelato|Risotto,Tiramisu,Ravioli|Gnocchi,Bruschetta,Focaccia,Cannoli,Parmesan,Mozzarella|Carbonara,Prosciutto,Panna Cotta,Arancini,Minestrone,Pesto,Ciabatta,Osso Buco|Panettone,Polenta,Caprese,Saltimbocca,Porchetta,Ribollita,Cacio e Pepe,Panzanella,Burrata,Cotechino,Farinata', 'Lasagna=Lasagne,Cannolo=Cannoli,Ossobuco=Osso Buco'],
+            ['NAME A FOOD NATIVE TO JAPAN', 'Sushi|Ramen,Tempura|Udon,Sashimi,Miso Soup|Mochi,Teriyaki,Onigiri,Soba,Wagyu|Takoyaki,Okonomiyaki,Tonkatsu,Yakitori,Natto,Gyudon,Sukiyaki|Unagi,Dorayaki,Taiyaki,Shabu-shabu,Chawanmushi,Oden,Karaage,Katsudon,Wagashi,Umeboshi,Yakisoba', 'Miso=Miso Soup'],
+            ['NAME A FOOD NATIVE TO MEXICO', 'Taco|Burrito,Guacamole|Quesadilla,Enchilada,Nachos|Tamale,Salsa,Churro,Tortilla|Pozole,Mole,Elote,Chilaquiles,Tostada,Ceviche|Sope,Gordita,Birria,Carnitas,Huarache,Menudo,Tlayuda,Cochinita Pibil,Chiles en Nogada,Huevos Rancheros,Barbacoa,Atole', 'Tacos=Taco,Burritos=Burrito,Quesadillas=Quesadilla,Enchiladas=Enchilada,Tamales=Tamale,Churros=Churro,Sopes=Sope,Gorditas=Gordita,Tostadas=Tostada'],
+            ['NAME A FOOD NATIVE TO INDIA', 'Curry,Naan|Samosa,Biryani|Dosa,Roti,Dal|Paneer,Idli,Chapati,Pakora|Chutney,Paratha,Jalebi,Gulab Jamun,Vindaloo,Chole,Raita|Vada,Uttapam,Poha,Rasgulla,Kheer,Dhokla,Pani Puri,Ladoo,Barfi,Upma,Appam,Rajma', 'Daal=Dal,Dhal=Dal,Samosas=Samosa,Laddu=Ladoo,Burfi=Barfi,Golgappa=Pani Puri,Chana Masala=Chole']
+        ];
+        const shuffle = list => list.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(v => v[1]);
+        const BASE = [FIRST, ...ROUNDS], POOL = [...BASE, ...EXTRA];
+        const START = '2026-12-23';   // first daily voyage; the archive begins here
+        const dayNumber = day => Math.round((Date.parse(day) - Date.parse(START)) / 864e5);
+        // Spelling prompts, built from the country list. Rarity follows how the hand-made prompts rank each country.
+        const letters = n => clean(n).replace(/[^a-z]/g, '');
+        const fame = n => { const r = BASE.concat(EXTRA).flatMap(q => q[1].split('|').map((t, i) => t.split(',').includes(n) ? i : null)).filter(i => i !== null); return r.length ? r.reduce((a, b) => a + b) / r.length : 3; };
+        const RULES = [
+            ...[...'ABCDEGHIJKLMNPRSTUVZ'].map(c => [`STARTING WITH ${c}`, n => n[0] === c]),
+            ...[...'ADEILNORSUY'].map(c => [`ENDING IN ${c}`, n => letters(n).endsWith(c.toLowerCase())]),
+            ...[...'BFHJKPVWXYZ'].map(c => [`CONTAINING THE LETTER ${c}`, n => letters(n).includes(c.toLowerCase())]),
+            ...[4, 5, 6, 7, 8, 9, 10].map(k => [`WITH EXACTLY ${k} LETTERS`, n => letters(n).length === k]),
+            ...[...'AEIO'].map(c => [`WITHOUT THE LETTER ${c}`, n => !letters(n).includes(c.toLowerCase())]),
+            ['WITH MORE THAN ONE WORD', n => n.includes(' ')],
+            ['ENDING IN LAND', n => letters(n).endsWith('land')],
+            ['ENDING IN IA', n => letters(n).endsWith('ia')],
+            ['WITH A DOUBLE LETTER', n => /(.)\1/.test(letters(n))],
+            ['THAT STARTS AND ENDS WITH THE SAME LETTER', n => letters(n)[0] === letters(n).slice(-1)]
+        ];
+        const MADE = RULES.map(([text, test]) => {
+            const hits = WORLD.filter(test).map(n => [fame(n), n]).sort((a, b) => a[0] - b[0]).map(v => v[1]);
+            const tiers = [[], [], [], [], [], []];
+            hits.forEach((n, i) => tiers[Math.floor(i * 6 / hits.length)].push(n));
+            return hits.length >= 6 ? [`NAME A COUNTRY ${text}`, tiers.join('|')] : null;
+        }).filter(Boolean);
+        // Harder prompts: tiers run from best known to rarest
+        const HARD = [
+            ['NAME A CAPITAL CITY IN EUROPE', 'London,Paris|Rome,Berlin,Madrid,Moscow|Athens,Amsterdam,Lisbon,Dublin,Vienna|Prague,Oslo,Stockholm,Copenhagen,Warsaw,Brussels,Budapest,Helsinki,Kyiv,Bern|Reykjavik,Belgrade,Zagreb,Sofia,Bucharest,Riga,Vilnius,Tallinn,Minsk,Sarajevo,Valletta|Ljubljana,Bratislava,Skopje,Tirana,Podgorica,Chisinau,Vaduz,Andorra la Vella,San Marino,Monaco,Luxembourg,Vatican City', 'Kiev=Kyiv'],
+            ['NAME A CAPITAL CITY IN ASIA', 'Tokyo,Beijing|Bangkok,Seoul,Delhi,New Delhi|Singapore,Jakarta,Hanoi,Manila,Kabul,Baghdad,Tehran|Kuala Lumpur,Islamabad,Riyadh,Kathmandu,Doha,Jerusalem,Pyongyang|Dhaka,Amman,Beirut,Damascus,Abu Dhabi,Muscat,Ankara,Tashkent,Ulaanbaatar,Phnom Penh|Vientiane,Thimphu,Dili,Bishkek,Dushanbe,Ashgabat,Astana,Naypyidaw,Male,Sanaa,Manama,Kuwait City,Bandar Seri Begawan,Colombo,Sri Jayawardenepura Kotte', 'Ulan Bator=Ulaanbaatar'],
+            ['NAME A CAPITAL CITY IN AFRICA', 'Cairo|Nairobi,Cape Town,Addis Ababa|Accra,Abuja,Tunis,Rabat,Algiers,Pretoria|Tripoli,Dakar,Kampala,Mogadishu,Khartoum,Harare,Kigali,Luanda|Antananarivo,Bamako,Dodoma,Lusaka,Maputo,Windhoek,Gaborone,Kinshasa,Monrovia,Freetown,Bloemfontein|Ouagadougou,Niamey,Ndjamena,Bangui,Brazzaville,Libreville,Yaounde,Porto-Novo,Lome,Yamoussoukro,Conakry,Bissau,Banjul,Nouakchott,Asmara,Djibouti,Juba,Gitega,Lilongwe,Mbabane,Maseru,Moroni,Port Louis,Victoria,Praia,Sao Tome,Malabo'],
+            ['NAME A CAPITAL CITY IN SOUTH AMERICA', 'Buenos Aires,Lima|Brasilia,Santiago|Bogota|Caracas,Quito|Montevideo,La Paz|Asuncion,Sucre,Georgetown,Paramaribo'],
+            ['NAME A CAPITAL IN NORTH AMERICA OR THE CARIBBEAN', 'Washington DC,Ottawa|Mexico City,Havana|Kingston,Panama City|Nassau,San Jose,Guatemala City,Santo Domingo|San Salvador,Managua,Tegucigalpa,Port-au-Prince,Bridgetown,Port of Spain|Belmopan,Roseau,Castries,Kingstown,Basseterre,Saint Johns,Saint Georges', 'Washington=Washington DC'],
+            ['NAME A LANDMARK IN ITALY', 'Colosseum|Leaning Tower of Pisa|Trevi Fountain,Pantheon|Pompeii,St Peters Basilica|Roman Forum,Spanish Steps,Rialto Bridge,Florence Cathedral|Ponte Vecchio,St Marks Basilica,Milan Cathedral,Amalfi Coast,Mount Vesuvius,Cinque Terre', 'Tower of Pisa=Leaning Tower of Pisa,Duomo=Florence Cathedral'],
+            ['NAME A LANDMARK IN FRANCE', 'Eiffel Tower|Louvre,Notre Dame|Arc de Triomphe|Palace of Versailles,Mont Saint-Michel|Sacre Coeur,Champs-Elysees,Mont Blanc|Pont du Gard,Chateau de Chambord,Carcassonne,Moulin Rouge,Musee dOrsay,Pantheon', 'Versailles=Palace of Versailles'],
+            ['NAME A LANDMARK IN THE UK', 'Big Ben,Stonehenge|Buckingham Palace,Tower of London|London Eye,Tower Bridge|Edinburgh Castle,Westminster Abbey,Hadrians Wall|St Pauls Cathedral,Windsor Castle,Giants Causeway,Loch Ness|Angel of the North,Roman Baths,Blackpool Tower,The Shard,Snowdon,Ben Nevis,York Minster'],
+            ['NAME A LANDMARK IN THE USA', 'Statue of Liberty|Mount Rushmore,Grand Canyon|Golden Gate Bridge,White House|Empire State Building,Times Square,Hollywood Sign|Niagara Falls,Lincoln Memorial,Washington Monument,Yellowstone|Space Needle,Hoover Dam,Gateway Arch,Alcatraz,Central Park,Brooklyn Bridge,Old Faithful,Yosemite'],
+            ['NAME A LANDMARK IN CHINA OR INDIA', 'Great Wall of China,Taj Mahal|Forbidden City|Terracotta Army,Red Fort|Tiananmen Square,Gateway of India,Golden Temple|Potala Palace,Lotus Temple,India Gate,Qutub Minar|Summer Palace,Temple of Heaven,Hawa Mahal,Victoria Memorial,Li River,Leshan Giant Buddha,The Bund,Charminar', 'Great Wall=Great Wall of China,Terracotta Warriors=Terracotta Army'],
+            ['NAME A LANDMARK IN AFRICA', 'Pyramids of Giza|Great Sphinx,Mount Kilimanjaro|Victoria Falls,Table Mountain|Valley of the Kings,Serengeti|Abu Simbel,Robben Island,Karnak|Great Zimbabwe,Lalibela,Timbuktu,Great Mosque of Djenne,Avenue of the Baobabs', 'Pyramids=Pyramids of Giza,Sphinx=Great Sphinx,Kilimanjaro=Mount Kilimanjaro'],
+            ['NAME A MAJOR RIVER IN ASIA', 'Yangtze,Ganges|Mekong,Indus|Yellow River,Euphrates|Tigris,Brahmaputra|Irrawaddy,Jordan,Ob,Lena|Yenisei,Amur,Salween,Amu Darya,Syr Darya,Godavari,Yamuna,Chao Phraya'],
+            ['NAME A MOUNTAIN OVER 8000 METRES', 'Everest|K2|Kangchenjunga,Annapurna|Lhotse,Makalu|Nanga Parbat,Manaslu,Cho Oyu|Dhaulagiri,Gasherbrum I,Broad Peak,Gasherbrum II,Shishapangma', 'Mount Everest=Everest']
+        ];
+        // text, kind, answers from best known to rarest
+        const MORE = [
+            ['A US STATE', 'STATE', 'California,Texas|Florida,New York|Hawaii,Alaska,Nevada|Ohio,Georgia,Washington,Arizona,Colorado,Michigan,Illinois,Virginia,Oregon,Utah,Alabama,New Jersey|Kansas,Kentucky,Tennessee,Louisiana,Montana,Maine,Indiana,Iowa,Oklahoma,Minnesota,Missouri,Maryland,Massachusetts,Pennsylvania,North Carolina,South Carolina|Arkansas,Connecticut,Delaware,Idaho,Mississippi,Nebraska,New Hampshire,New Mexico,North Dakota,Rhode Island,South Dakota,Vermont,West Virginia,Wisconsin,Wyoming'],
+            ['A CITY IN THE UK', 'CITY', 'London|Manchester,Birmingham|Liverpool,Leeds,Glasgow,Edinburgh|Bristol,Sheffield,Newcastle,Cardiff,Belfast,Nottingham|Leicester,Coventry,York,Oxford,Cambridge,Southampton,Portsmouth,Brighton,Aberdeen,Derby,Hull|Wolverhampton,Plymouth,Sunderland,Dundee,Swansea,Exeter,Norwich,Lincoln,Durham,Carlisle,Ripon,Wells,Truro,Bangor,Inverness'],
+            ['A CITY IN THE USA', 'CITY', 'New York,Los Angeles|Chicago,Miami,Las Vegas|San Francisco,Boston,Seattle,Houston|Dallas,Atlanta,Washington,Denver,Orlando,Philadelphia|Phoenix,San Diego,Austin,Detroit,Nashville,New Orleans,Portland|Baltimore,Memphis,Milwaukee,Cleveland,Pittsburgh,Cincinnati,Tulsa,Omaha,Boise,Anchorage'],
+            ['A CITY IN JAPAN OR CHINA', 'CITY', 'Tokyo,Beijing|Shanghai,Hong Kong|Osaka,Kyoto,Wuhan|Hiroshima,Nagasaki,Shenzhen,Guangzhou|Yokohama,Sapporo,Nagoya,Chengdu,Chongqing,Xian|Kobe,Fukuoka,Sendai,Nanjing,Tianjin,Hangzhou,Harbin,Macau,Suzhou,Qingdao'],
+            ['A CITY IN AUSTRALIA', 'CITY', 'Sydney|Melbourne|Brisbane,Perth|Canberra,Adelaide|Darwin,Hobart,Gold Coast|Cairns,Newcastle,Geelong,Townsville,Wollongong,Alice Springs,Toowoomba,Ballarat'],
+            ['A RIVER IN EUROPE', 'RIVER', 'Thames,Seine|Danube,Rhine|Volga,Tiber|Loire,Elbe,Po,Severn,Mersey,Shannon|Rhone,Vistula,Dnieper,Tagus,Ebro,Oder,Trent,Clyde|Don,Douro,Meuse,Garonne,Arno,Dniester,Vltava,Daugava'],
+            ['A RIVER IN AFRICA', 'RIVER', 'Nile|Congo|Zambezi,Niger|Limpopo,Orange|Senegal,Volta,Blue Nile,White Nile|Okavango,Ubangi,Kasai,Gambia,Benue,Tana,Rufiji,Cunene'],
+            ['A RIVER IN THE AMERICAS', 'RIVER', 'Amazon,Mississippi|Colorado,Missouri|Rio Grande,Hudson|Orinoco,Yukon,Ohio,Columbia,Saint Lawrence|Parana,Mackenzie,Snake,Arkansas,Potomac|Madeira,Magdalena,Tennessee,Fraser,Ucayali,Xingu,Uruguay'],
+            ['A DESERT', 'DESERT', 'Sahara|Gobi,Kalahari|Atacama,Arabian,Mojave|Namib,Antarctic,Thar|Sonoran,Great Victoria,Patagonian,Great Sandy|Taklamakan,Karakum,Kyzylkum,Gibson,Simpson,Negev,Chihuahuan,Nubian,Syrian'],
+            ['A MOUNTAIN RANGE', 'RANGE', 'Himalayas,Alps|Andes,Rockies|Pyrenees,Urals|Appalachians,Atlas,Caucasus|Carpathians,Karakoram,Apennines,Pennines|Zagros,Tian Shan,Hindu Kush,Drakensberg,Pamirs,Kunlun,Altai,Sierra Nevada,Great Dividing Range,Balkans'],
+            ['A SEA', 'WATER', 'Mediterranean,Red Sea|Caribbean,Black Sea,Dead Sea|North Sea,Baltic,Caspian|Arabian Sea,Coral Sea,Irish Sea|Adriatic,Aegean,Tasman,South China Sea,Bering|Yellow Sea,Barents,Ionian,Sargasso,Aral,Andaman,Timor Sea,Weddell,Ross,Celtic,Tyrrhenian,Java Sea'],
+            ['A MAJOR LAKE', 'WATER', 'Lake Victoria,Lake Superior|Lake Michigan,Loch Ness|Caspian Sea,Lake Baikal,Lake Ontario,Lake Erie|Lake Huron,Lake Tanganyika,Lake Titicaca,Windermere|Lake Malawi,Lake Chad,Lake Como,Lake Geneva,Great Bear Lake|Great Slave Lake,Lake Ladoga,Lake Balkhash,Lake Garda,Lake Winnipeg,Lake Turkana,Lake Maracaibo,Lake Nicaragua'],
+            ['A VOLCANO', 'PEAK', 'Vesuvius,Etna|Mount Fuji|Krakatoa,Mount Saint Helens,Kilauea|Mauna Loa,Stromboli,Kilimanjaro|Pinatubo,Eyjafjallajokull,Popocatepetl,Tambora|Cotopaxi,Pelee,Hekla,Merapi,Teide,Nyiragongo,Erebus,Mount Mayon,Mount Rainier'],
+            ['A LARGE ISLAND', 'ISLAND', 'Greenland,Australia|Madagascar,Great Britain|Borneo,New Guinea,Iceland|Sumatra,Honshu,Cuba,Ireland|Java,Sicily,Sri Lanka,Tasmania,Baffin Island|Sulawesi,Luzon,Mindanao,Victoria Island,Ellesmere Island,Hispaniola,Hokkaido,Sardinia,Newfoundland'],
+            ['A HOLIDAY ISLAND IN EUROPE', 'ISLAND', 'Ibiza,Tenerife|Majorca,Santorini|Crete,Sicily,Cyprus|Lanzarote,Mykonos,Corfu,Malta|Rhodes,Sardinia,Menorca,Gran Canaria,Fuerteventura,Kos,Zante|Corsica,Madeira,Capri,Elba,Hvar,Naxos,Paros,Lesbos,Skiathos,La Palma'],
+            ['A CURRENCY', 'MONEY', 'Dollar,Pound,Euro|Yen,Peso|Rupee,Franc|Yuan,Won,Rand,Dirham,Lira|Rouble,Krona,Krone,Real,Shilling,Dinar,Riyal|Baht,Zloty,Forint,Naira,Cedi,Kwacha,Ringgit,Dong,Shekel,Taka,Birr,Kip,Riel,Tugrik,Lari'],
+            ['A WIDELY SPOKEN LANGUAGE', 'LANGUAGE', 'English,Spanish|French,Mandarin|German,Arabic,Hindi|Portuguese,Russian,Japanese,Italian|Bengali,Urdu,Korean,Turkish,Punjabi|Swahili,Tamil,Telugu,Marathi,Vietnamese,Persian,Hausa,Javanese,Thai,Gujarati,Polish,Amharic,Yoruba,Malay'],
+            ['A FAMOUS ANCIENT SITE', 'ANCIENT', 'Stonehenge,Pyramids of Giza|Colosseum,Machu Picchu|Petra,Pompeii,Parthenon|Chichen Itza,Angkor Wat,Acropolis|Easter Island,Teotihuacan,Great Sphinx,Valley of the Kings|Tikal,Ephesus,Persepolis,Borobudur,Great Zimbabwe,Knossos,Delphi,Carthage,Babylon,Newgrange,Skara Brae'],
+            ['A NATIONAL PARK', 'PARK', 'Yellowstone,Yosemite|Grand Canyon,Serengeti|Lake District,Kruger|Peak District,Snowdonia,Everglades,Banff|Zion,Yorkshire Dales,Dartmoor,Kakadu,Jasper|Masai Mara,Torres del Paine,Fiordland,Plitvice Lakes,Komodo,Sequoia,Denali,Exmoor,New Forest,Cairngorms'],
+            ['A LONDON LANDMARK', 'LANDMARK', 'Big Ben|Buckingham Palace,London Eye|Tower Bridge,Tower of London|The Shard,Westminster Abbey,Trafalgar Square|Saint Pauls Cathedral,British Museum,Piccadilly Circus,Hyde Park|Nelsons Column,Royal Albert Hall,The Gherkin,Kensington Palace,Tate Modern,Cutty Sark,Marble Arch,Covent Garden']
+        ];
+        const varied = [...HARD, ...MORE.map(([text, , answers]) => ['NAME ' + text, answers]), ...EXTRA];
+        const kindOf = q => { const m = MORE.find(x => 'NAME ' + x[0] === q[0]); return m ? m[1] : (q[0].match(/CAPITAL|LANDMARK|RIVER|MOUNTAIN|COUNTRY/) || [q[0]])[0]; };
+        // six mixed themes and at most one spelling prompt each day; no prompt comes round twice
+        const deck = (() => {
+            const rand = createRNG(11);
+            const mixUp = list => { const all = [...list]; for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; } return all; };
+            const pool = mixUp(varied), spelling = mixUp(MADE), out = [];
+            while (pool.length >= 6 && spelling.length) {
+                const day = [];
+                while (day.length < 6) {
+                    const i = pool.findIndex(q => !day.some(d => kindOf(d) === kindOf(q)));
+                    day.push(...pool.splice(Math.max(i, 0), 1));
+                }
+                out.push(...mixUp([...day, spelling.pop()]));
+            }
+            return out;
+        })();
+        const LAST_DAY = Math.floor(deck.length / 7);
+        const setFor = day => dayNumber(day) <= 0 ? BASE : deck.slice((dayNumber(day) - 1) * 7, dayNumber(day) * 7);
+        set = setFor(DAY);
+        if (dayNumber(DAY) > LAST_DAY) {   // out of fresh prompts: close the daily rather than repeat
+            const begin = document.querySelector('.voyage-btn'); begin.disabled = true; begin.textContent = 'NEW PROMPTS COMING SOON';
+            set = BASE;
+        }
+
+        function loadRound(index) {
+            round = index;
+            const [question, tiers, others = ''] = set[index];
+            rarest = tiers.split('|').pop().split(',');
+            const lists = tiers.split('|').map(list => list.split(','));
+            NAMES.length = 0; NAMES.push(...lists.flat());
+            lists.forEach((list, i) => TIERS[i][4] = list.map(clean).join(' '));
+            Object.keys(OLD).forEach(key => delete OLD[key]);
+            if (set[index] === FIRST) Object.assign(OLD, FORMER);
+            Object.keys(ACCEPT).forEach(key => delete ACCEPT[key]);
+            OTHER.split(',').forEach(pair => {
+                const [other, name] = pair.split('=');
+                // in the letters round, another name can't sneak in a banned letter
+                if (NAMES.includes(name) && !(question.includes('H, C OR A') && /[hca]/.test(clean(other)))) ACCEPT[clean(other)] = name;
+            });
+            others.split(',').filter(Boolean).forEach(pair => { const [other, name] = pair.split('='); ACCEPT[clean(other)] = name; });
+            // real countries that are wrong here are never treated as typos
+            NOT_TYPOS.length = 0; NOT_TYPOS.push(...WORLD.filter(n => !NAMES.includes(n)).map(clean));
+            document.querySelector('label[for="answer"]').textContent = question;
+            retry();
+        }
+        const nextRound = () => loadRound(round + 1);
+
+        // Menu, archive and unlimited: free, and never touch the daily run
+        const $id = id => document.getElementById(id);
+        function play(newMode, newSet) {
+            mode = newMode; set = newSet;
+            run = { day: DAY, results: [], end: null };
+            $id('menu').hidden = $id('archive').hidden = true;
+            $id('stats')?.remove();
+            if ($id('voyage-scene').hidden) document.querySelector('.voyage-btn').click();
+            else begin();
+        }
+        const unlimited = () => play('unlimited', shuffle([...shuffle(FOOD).slice(0, 2), ...shuffle(NICHE).slice(0, 3), ...shuffle(POOL).slice(0, 2)]));
+        $id('menu-btn').onclick = () => $id('menu').hidden = false;
+        document.querySelectorAll('.close').forEach(x => x.onclick = () => $id('menu').hidden = $id('archive').hidden = true);
+        $id('open-unlimited').onclick = unlimited;
+        $id('open-archive').onclick = () => {
+            const list = $id('days');
+            list.textContent = dayNumber(DAY) > 0 ? '' : 'NO PAST VOYAGES YET. COME BACK TOMORROW!';
+            for (let n = Math.min(dayNumber(DAY) - 1, LAST_DAY); n >= 0; n--) {
+                const day = new Date(Date.parse(START) + n * 864e5).toISOString().slice(0, 10);
+                const button = document.createElement('button');
+                button.type = 'button'; button.textContent = day;
+                button.onclick = () => play('archive', setFor(day));
+                list.append(button);
+            }
+            $id('menu').hidden = true;
+            $id('archive').hidden = false;
+        };
+
+        function submit() {
+            if (!flight.hidden || run.results[round]) return;
+            const msg = document.getElementById('msg');
+            const word = clean(answer.value);
+            let name = pending || ACCEPT[word] || NAMES.find(n => clean(n) === word);
+            pending = null;
+            if (!name) {
+                pending = suggest(word);
+                const real = WORLD.find(n => clean(n) === word);
+                const question = document.querySelector('label[for="answer"]').textContent;
+                msg.textContent = pending ? `DID YOU MEAN ${pending.toUpperCase()}? PRESS ENTER FOR YES`
+                    : !real ? 'NOT ON THE LIST. TRY AGAIN!'
+                    : question.includes('LANDLOCKED') ? `${real.toUpperCase()} HAS A COASTLINE!`
+                    : `${real.toUpperCase()} DOESN’T FIT THIS ONE!`;
+                if (!pending) {
+                    const wrap = document.getElementById('prompt-wrap');
+                    wrap.classList.remove('no'); void wrap.offsetWidth; wrap.classList.add('no');
+                }
+                return;
+            }
+            msg.textContent = '';
+            answer.value = name;
+            clearInterval(clock);
+            const level = TIERS.findIndex(tier => tier[4].split(' ').includes(clean(name)));
+            record({ rare: rareLine(name), prompt: document.querySelector('label[for="answer"]').textContent, answer: name, points: TIERS[level][1], level, colour: TIERS[level][3] });
+            answer.blur();
+            setTimeout(() => launch(level), 300);
+        }
+        answer.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.repeat) { e.preventDefault(); submit(); } });
+        answer.addEventListener('input', () => { document.getElementById('prompt-wrap').classList.remove('no'); pending = null; document.getElementById('msg').textContent = ''; });
+        document.getElementById('msg').addEventListener('click', () => { if (pending) submit(); });   // tapping the question also means yes
+
+
+        // How to play: shown before the first voyage, and from the home button
+        (() => {
+            const el = document.getElementById('tutorial'), q = s => el.querySelector(s);
+            const begin = document.querySelector('.voyage-btn');
+            const SLIDES = [
+                ['<div class="dial sweep"><b class="count"></b></div><div class="box typed"><span>CHAD</span></div>', 'BEAT THE CLOCK', 'A voyage is 7 prompts. You have 25 seconds to answer each one. Example: name a landlocked country.'],
+                [['SWITZERLAND', 'CHAD', 'LAOS', 'ANDORRA', 'MOLDOVA', 'ESWATINI'].map((n, i) => `<div class="tier grow" style="width:${50 + i * 10}%;background:${TIERS[i][3]};animation-delay:${i * .35}s"><span>${n}</span>${TIERS[i][1]}</div>`).join(''), 'GO RARE', 'Any right answer scores. The more obscure it is, the more points you get.'],
+                ['<svg viewBox="0 0 20 16" shape-rendering="crispEdges" fill="#C9A585" stroke="#4A3228" stroke-width=".4"><path style="--x:-3px;--y:-2px" d="M3 3h7v2h1v3H8v1H5V6H3z"/><path style="--x:3px;--y:-2px" d="M10 2h7v4h-2v2h-4V5h-1z"/><path style="--x:-2px;--y:2px" d="M5 9h6v2h-1v3H8v-2H5z"/><path style="--x:3px;--y:2px" d="M11 8h5v3h-2v2h-4v-2h1z"/></svg>', 'REUNITE THE LAND', 'Rarer answers pull the continents closer. The rarest restores Pangaea.'],
+                ['<div class="box swap"><span class="bad">IRAN ✗<br>HAS A COASTLINE!</span><span class="good">CHAD ✓<br>+25 POINTS</span></div>', 'TRY AGAIN', 'A wrong answer costs no points, but the clock keeps running. One daily voyage per day.']
+            ];
+            let at = 0, start = false;
+            const seen = () => { try { return localStorage.getItem('pangaea-tutorial'); } catch { return null; } };
+            let done = !!seen();
+            function show() {
+                [q('.art').innerHTML, q('h2').textContent, q('.text').textContent] = SLIDES[at];
+                q('.dots').innerHTML = SLIDES.map((_, i) => `<i class="${i === at ? 'on' : ''}"></i>`).join('');
+                q('.back').style.visibility = at ? 'visible' : 'hidden';
+                q('.next').textContent = at < SLIDES.length - 1 ? 'NEXT' : start ? 'SET SAIL' : 'DONE';
+            }
+            function open(thenStart) { at = 0; start = thenStart; el.hidden = false; show(); q('.next').focus(); }
+            function close() {
+                el.hidden = true; done = true;
+                try { localStorage.setItem('pangaea-tutorial', '1'); } catch {}
+                if (start) begin.click();
+            }
+            document.addEventListener('click', e => {
+                if (e.target === begin && !done && !run.results.length) { e.stopPropagation(); open(true); }
+            }, true);
+            document.querySelector('.how').onclick = () => open(false);
+            q('.next').onclick = () => at < SLIDES.length - 1 ? (at++, show()) : close();
+            q('.back').onclick = () => { at--; show(); };
+            q('.skip').onclick = close;
+        })();
+    </script>
+<div id="hub" class="game" hidden><h2>✦ MINI GAMES ✦</h2><p>PICK YOUR EXPEDITION</p>
+  <button type="button" class="pick atlas-btn" style="--c:#6B7344"><svg viewBox="0 0 12 12" shape-rendering="crispEdges" fill="#FFF6E4" aria-hidden="true"><path d="M3 1h6v1h1v3H9v1H8v1H7v2H5V6h1V5h1V4h1V3H4v1H2V2h1zM5 10h2v2H5z"/></svg><span><b>MYSTERY LAND</b><small>GUESS THE SHAPE IN 7 TRIES</small></span></button>
+  <button type="button" class="pick" id="go-flags" style="--c:#8E1B32"><svg viewBox="0 0 12 12" shape-rendering="crispEdges" fill="#FFF6E4" aria-hidden="true"><path d="M2 0h1v12H2zM4 1h3v1h4v6H8V7H4z"/></svg><span><b>FLAG CATCHER</b><small>NAME FLAGS IN 60 SECONDS</small></span></button>
+  <button type="button" class="pick" id="go-namer" style="--c:#4E6E73"><svg viewBox="0 0 12 12" shape-rendering="crispEdges" fill="#FFF6E4" aria-hidden="true"><path d="M1 1h4v3H1zM7 1h4v3H7zM1 5h4v3H1zM7 5h4v3H7zM1 9h4v2H1zM7 9h4v2H7z"/></svg><span><b>FLAG NAMER</b><small>NAME ALL 195 AGAINST THE CLOCK</small></span></button>
+  <button type="button" data-home>HOME</button></div>
+<div id="flags" class="game" hidden>
+  <header><button type="button" data-home>HOME</button><p><b id="f-time">1:00</b><span id="f-score">0 FLAGS</span></p></header>
+  <div class="frame"><div id="f-img" role="img" aria-label="Mystery flag"></div></div>
+  <p id="f-msg" role="status"></p><nav><button type="button" id="f-skip">SKIP FLAG (TAB)</button><button type="button" id="f-again" hidden>PLAY AGAIN</button></nav>
+  <input id="f-input" type="text" placeholder="NAME THE FLAG" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Name the flag">
+</div>
+<div id="atlas" hidden>
+  <header><button type="button" id="a-home">HOME</button><button type="button" id="a-mode">UNLIMITED</button><button type="button" id="a-new" hidden>NEW LAND</button><div id="a-pips" aria-label="Guesses used"></div></header>
+  <div class="frame"><canvas id="a-map" width="600" height="600" role="img" aria-label="Outline of the mystery country"></canvas></div>
+  <p id="a-hint"></p><ol id="a-list"></ol><p id="a-msg" role="status"></p>
+  <input id="a-input" type="text" placeholder="GUESS THE LAND" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Guess the country" disabled>
+</div>
+<script>
+(() => {
+  const $ = i => document.getElementById(i), input = $('a-input'), ctx = $('a-map').getContext('2d');
+  const pairs = t => Object.fromEntries(t.split(',').map(x => x.split('=')).map(([a, b]) => [clean(a), clean(b)]));
+  const names = new Map(WORLD.map(n => [clean(n), n]));
+  const typed = { ...pairs(OTHER), ...pairs('USA=United States,US=United States,America=United States,UAE=United Arab Emirates,Cote d Ivoire=Ivory Coast,Burma=Myanmar,Swaziland=Eswatini,Holland=Netherlands,Czech Republic=Czechia,CAR=Central African Republic,Macedonia=North Macedonia') };
+  const mapName = pairs('United States of America=United States,Dem. Rep. Congo=DR Congo,Congo=Republic of the Congo,Central African Rep.=Central African Republic,Eq. Guinea=Equatorial Guinea,Dominican Rep.=Dominican Republic,Bosnia and Herz.=Bosnia and Herzegovina,S. Sudan=South Sudan,Solomon Is.=Solomon Islands,Macedonia=North Macedonia,Antigua and Barb.=Antigua and Barbuda,Marshall Is.=Marshall Islands,St. Kitts and Nevis=Saint Kitts and Nevis,St. Vin. and Gren.=Saint Vincent and the Grenadines,Vatican=Vatican City,Côte d’Ivoire=Ivory Coast');
+  const LANDS = {
+    AFRICA: 'Algeria,Angola,Benin,Botswana,Burkina Faso,Burundi,Cabo Verde,Cameroon,Central African Republic,Chad,Comoros,DR Congo,Republic of the Congo,Djibouti,Egypt,Equatorial Guinea,Eritrea,Eswatini,Ethiopia,Gabon,Gambia,Ghana,Guinea,Guinea-Bissau,Ivory Coast,Kenya,Lesotho,Liberia,Libya,Madagascar,Malawi,Mali,Mauritania,Mauritius,Morocco,Mozambique,Namibia,Niger,Nigeria,Rwanda,São Tomé and Príncipe,Senegal,Seychelles,Sierra Leone,Somalia,South Africa,South Sudan,Sudan,Tanzania,Togo,Tunisia,Uganda,Zambia,Zimbabwe',
+    EUROPE: 'Albania,Andorra,Austria,Belarus,Belgium,Bosnia and Herzegovina,Bulgaria,Croatia,Czechia,Denmark,Estonia,Finland,France,Germany,Greece,Hungary,Iceland,Ireland,Italy,Latvia,Liechtenstein,Lithuania,Luxembourg,Malta,Moldova,Monaco,Montenegro,Netherlands,North Macedonia,Norway,Poland,Portugal,Romania,Russia,San Marino,Serbia,Slovakia,Slovenia,Spain,Sweden,Switzerland,Ukraine,United Kingdom,Vatican City',
+    OCEANIA: 'Australia,Fiji,Kiribati,Marshall Islands,Micronesia,Nauru,New Zealand,Palau,Papua New Guinea,Samoa,Solomon Islands,Tonga,Tuvalu,Vanuatu',
+    'NORTH AMERICA': 'Antigua and Barbuda,Bahamas,Barbados,Belize,Canada,Costa Rica,Cuba,Dominica,Dominican Republic,El Salvador,Grenada,Guatemala,Haiti,Honduras,Jamaica,Mexico,Nicaragua,Panama,Saint Kitts and Nevis,Saint Lucia,Saint Vincent and the Grenadines,Trinidad and Tobago,United States',
+    'SOUTH AMERICA': 'Argentina,Bolivia,Brazil,Chile,Colombia,Ecuador,Guyana,Paraguay,Peru,Suriname,Uruguay,Venezuela' };
+  const continent = key => Object.keys(LANDS).find(c => LANDS[c].split(',').some(n => clean(n) === key)) || 'ASIA';
+  const today = new Date(), stamp = `pangaea-mystery-${today.toDateString()}`;
+  const day = Math.floor(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) / 864e5);
+  let lands, target, guesses = [], over = false, free = false, daily;
+  const box = r => { const x = r.map(c => c[0]), y = r.map(c => c[1]); return { c: [(Math.min(...x) + Math.max(...x)) / 2, (Math.min(...y) + Math.max(...y)) / 2], area: (Math.max(...x) - Math.min(...x)) * (Math.max(...y) - Math.min(...y)) }; };
+  // Keep the main landmass (and nearby islands) so overseas territories don't shrink the outline
+  function shape(f) {
+    let rings = (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates).map(q => q[0]);
+    const lons = rings.flat().map(c => c[0]);
+    if (Math.max(...lons) - Math.min(...lons) > 180) rings = rings.map(r => r.map(([x, y]) => [x < 0 ? x + 360 : x, y]));
+    const main = rings.map(box).reduce((a, b) => b.area > a.area ? b : a).c;
+    rings = rings.filter(r => { const c = box(r).c; return Math.hypot(c[0] - main[0], c[1] - main[1]) < 25; });
+    return { rings, at: main };
+  }
+  function draw() {
+    const k = Math.cos(target.at[1] * Math.PI / 180), rings = target.rings.map(r => r.map(([x, y]) => [x * k, -y]));
+    const x = rings.flat().map(c => c[0]), y = rings.flat().map(c => c[1]);
+    const left = Math.min(...x), top = Math.min(...y), w = Math.max(...x) - left, h = Math.max(...y) - top, z = 520 / Math.max(w, h);
+    ctx.clearRect(0, 0, 600, 600); ctx.beginPath();
+    rings.forEach(r => { r.forEach((c, i) => ctx[i ? 'lineTo' : 'moveTo'](300 + (c[0] - left - w / 2) * z, 300 + (c[1] - top - h / 2) * z)); ctx.closePath(); });
+    ctx.fillStyle = over ? '#6B7344' : '#7A5644'; ctx.fill(); ctx.strokeStyle = '#3D2A1E'; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.stroke();
+  }
+  function clue(key) {
+    const g = lands.get(key), rad = Math.PI / 180, [a, b] = g.at, [c, d] = target.at;
+    const h = Math.sin((d - b) * rad / 2) ** 2 + Math.cos(b * rad) * Math.cos(d * rad) * Math.sin((c - a) * rad / 2) ** 2;
+    const dx = ((c - a + 540) % 360 - 180) * Math.cos((b + d) / 2 * rad);
+    const way = ['E', 'NE', 'N', 'NW', 'W', 'SW', 'S', 'SE'][Math.round(Math.atan2(d - b, dx) / (Math.PI / 4) + 8) % 8];
+    return `${Math.round(12742 * Math.asin(Math.sqrt(h))).toLocaleString()} KM ${way}`;
+  }
+  const streak = () => { try { const v = JSON.parse(localStorage.getItem('pangaea-streak')); return v && v.day === day ? `. STREAK: ${v.n}` : ''; } catch { return ''; } };
+  function paint() {
+    const wrong = guesses.filter(g => g !== target.key).length, hints = [];
+    if (wrong >= 2) hints.push('CONTINENT: ' + continent(target.key));
+    if (wrong >= 4) hints.push(target.next ? 'BORDERS ' + target.next : 'NO LAND NEIGHBOURS');
+    if (wrong >= 5) hints.push('STARTS WITH ' + names.get(target.key)[0]);
+    $('a-hint').innerHTML = hints.join('<br>') || 'CONTINENT HINT AFTER 2 MISSES';
+    $('a-pips').innerHTML = Array.from({ length: 7 }, (_, i) => `<i class="${i < guesses.length ? 'on' : ''}"></i>`).join('');
+    $('a-list').innerHTML = guesses.map(g => `<li>${names.get(g).toUpperCase()} · ${g === target.key ? '✓' : clue(g)}</li>`).reverse().join('');
+    const won = guesses.includes(target.key);
+    over = won || guesses.length >= 7; input.disabled = over;
+    if (over) $('a-msg').textContent = `${won ? 'FOUND IT' : 'IT WAS'}: ${names.get(target.key).toUpperCase()}.${free ? ' TAP NEW LAND' : ' NEW LAND TOMORROW' + streak()}`;
+    draw();
+  }
+  function guess() {
+    const word = clean(input.value), key = fix(input.value);
+    if (!lands.has(key)) { $('a-msg').textContent = 'NOT ON THE MAP. CHECK THE SPELLING'; return; }
+    if (guesses.includes(key)) { $('a-msg').textContent = 'ALREADY GUESSED'; return; }
+    guesses.push(key); input.value = ''; $('a-msg').textContent = key === word || typed[word] ? '' : 'AUTOCORRECTED TO ' + names.get(key).toUpperCase();
+    (key === target.key ? good : bad)();
+    if (key === target.key && !free) try { const old = JSON.parse(localStorage.getItem('pangaea-streak')) || {}; localStorage.setItem('pangaea-streak', JSON.stringify({ day, n: old.day === day - 1 ? old.n + 1 : 1 })); } catch {}
+    if (!free) try { localStorage.setItem(stamp, JSON.stringify(guesses)); } catch {}
+    paint();
+  }
+  // Autocorrect: the one closest country name, allowing swapped, missing or wrong letters
+  const slips = (a, b) => {
+    const d = [...Array(a.length + 1)].map((_, i) => [i, ...Array(b.length).fill(0)]); d[0] = [...Array(b.length + 1).keys()];
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] !== b[j - 1]));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+    return d[a.length][b.length];
+  };
+  const fix = text => {
+    const w = clean(text); if (names.has(w)) return w; if (typed[w]) return typed[w];
+    if (w.length < 4) return;
+    let best = w.length > 7 ? 3 : w.length > 4 ? 2 : 1, hits = new Set();
+    [...names.keys()].forEach(n => { const d = slips(w, n); if (d < best) { best = d; hits = new Set([n]); } else if (d === best && hits.size) hits.add(n); });
+    return hits.size === 1 ? [...hits][0] : undefined;   // two equally close names: don't guess
+  };
+  // Sounds and pixel confetti
+  let audio, quiet = false;
+  try { quiet = !!localStorage.getItem('pangaea-quiet'); } catch {}
+  const beep = notes => {
+    if (quiet) return;
+    try {
+      audio = audio || new AudioContext(); audio.resume();
+      notes.forEach((f, i) => { const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * .08; o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.001, t + .1); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .11); });
+    } catch {}
+  };
+  const burst = () => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    for (let i = 0; i < 36; i++) {
+      const bit = document.createElement('i');
+      bit.style.cssText = `position:fixed;left:50%;top:40%;width:9px;height:9px;z-index:99;pointer-events:none;background:${TIERS[i % 6][3]}`;
+      document.body.append(bit);
+      bit.animate([{ transform: 'none' }, { transform: `translate(${(Math.random() - .5) * 340}px,${Math.random() * 340 - 120}px)`, opacity: 0 }], { duration: 800, easing: 'steps(12)' }).onfinish = () => bit.remove();
+    }
+  };
+  const good = () => { beep([523, 659, 784]); burst(); }, bad = () => beep([196, 147]);
+  const mute = document.createElement('button'); mute.type = 'button';
+  const label = () => mute.textContent = quiet ? 'SOUND: OFF' : 'SOUND: ON';
+  mute.onclick = () => { quiet = !quiet; try { localStorage.setItem('pangaea-quiet', quiet ? '1' : ''); } catch {} label(); beep([659]); };
+  label(); $('hub').insertBefore(mute, $('hub').lastElementChild);
+  // same feedback on the main voyage
+  new MutationObserver(() => { const pts = document.querySelector('#result .pts:not([data-heard])'); if (pts) { pts.dataset.heard = 1; (pts.textContent === '+0' ? bad : good)(); } }).observe($('result'), { childList: true, subtree: true });
+  window.kit = { names, typed, mapName, fix, good, bad, ding: () => beep([523, 659, 784]) };
+  function another() {   // unlimited: a random land, never the one on screen or today's
+    const pool = [...lands.values()].filter(l => l !== target && l !== daily.target);
+    target = pool[Math.floor(Math.random() * pool.length)]; guesses = [];
+    input.value = ''; $('a-msg').textContent = ''; paint(); input.focus();
+  }
+  $('a-new').onclick = () => { if (lands) another(); };
+  $('a-mode').onclick = () => {
+    if (!lands) return;
+    free = !free;
+    $('a-mode').textContent = free ? 'DAILY' : 'UNLIMITED'; $('a-new').hidden = !free;
+    if (free) { daily = { target, guesses }; another(); }
+    else { ({ target, guesses } = daily); input.value = ''; $('a-msg').textContent = ''; paint(); }
+  };
+  const script = src => new Promise((ok, no) => { const t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = no; document.head.append(t); });
+  async function load() {
+    if (lands) return;
+    $('a-msg').textContent = 'DRAWING THE LAND…';
+    try {
+      await script('https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js');
+      const atlas = await (await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json')).json();
+      const all = topojson.feature(atlas, atlas.objects.countries).features, near = topojson.neighbors(atlas.objects.countries.geometries);
+      const keys = all.map(f => { const k = clean(f.properties.name); return mapName[k] || k; });
+      lands = new Map();
+      all.forEach((f, i) => {
+        if (!f.geometry || !names.has(keys[i])) return;
+        const next = near[i].map(n => names.get(keys[n])).filter(Boolean)[0];
+        lands.set(keys[i], { key: keys[i], next: next && next.toUpperCase(), ...shape(f) });
+      });
+      const pool = [...lands.keys()].sort();
+      target = lands.get(pool[(day * 73) % pool.length]);
+      try { guesses = (JSON.parse(localStorage.getItem(stamp)) || []).filter(g => lands.has(g)); } catch {}
+      $('a-msg').textContent = ''; input.disabled = false; paint();
+    } catch { lands = undefined; $('a-msg').textContent = 'MAP DIDN’T LOAD. CHECK YOUR INTERNET, THEN TAP HOME AND TRY AGAIN'; }
+  }
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') guess(); });
+  document.querySelector('.atlas-btn').onclick = () => { $('menu').hidden = true; $('atlas').hidden = false; load(); };
+  $('a-home').onclick = () => { $('atlas').hidden = true; };
+})();
+</script>
+<script>
+(() => {
+  const $ = i => document.getElementById(i), { names, typed, fix, bad, ding } = window.kit;
+  const keyOf = text => { const w = clean(text); return names.has(w) ? w : typed[w]; };
+  const hide = () => ['hub', 'flags', 'atlas'].forEach(i => $(i).hidden = true);
+  const show = i => { hide(); $(i).hidden = false; };
+  document.querySelector('.mini-btn').onclick = () => { $('menu').hidden = true; show('hub'); };
+  document.querySelector('#hub .atlas-btn').addEventListener('click', () => $('hub').hidden = true);
+  document.querySelectorAll('[data-home]').forEach(b => b.onclick = () => { clearInterval(clock); hide(); });
+
+  // Flag Catcher: codes grouped from easiest to hardest
+  const TIERS6 = ['us,gb,fr,de,it,jp,cn,br,ca,in,es,au,mx,ru,ch,se', 'gr,pt,nl,be,ie,no,dk,fi,pl,at,ar,za,kr,tr,eg,il,nz,jm,ua,sa,pk,cu',
+    'co,cl,pe,ve,th,vn,id,ph,my,sg,ng,ke,gh,ma,ir,iq,hr,cz,hu,ro,is,lb,np,bd,kp,qa,ae,uy', 'bg,rs,sk,si,ee,lv,lt,al,by,mt,cy,lu,mc,ec,bo,py,cr,pa,do,ht,bs,dz,tn,et,tz,ug,so,sd,af,kz,lk,mm,kh,jo,kw',
+    'ad,li,sm,va,me,mk,ba,md,ge,am,az,uz,mn,la,bt,mv,om,ye,sy,ps,bh,gt,hn,ni,sv,bz,tt,bb,gy,sr,ao,cm,ci,sn,ml,zw,zm,mz,na,bw,rw,mg,ly,cd,fj,pg',
+    'tm,kg,tj,bn,tl,ag,dm,gd,kn,lc,vc,bj,bf,bi,cv,cf,td,km,cg,dj,gq,er,sz,ga,gm,gn,gw,ls,lr,mw,mr,mu,ne,st,sc,sl,ss,tg,ki,mh,fm,nr,pw,ws,sb,to,tv,vu'].map(t => t.split(','));
+  const region = new Intl.DisplayNames(['en'], { type: 'region' });
+  const FIX = { mm: 'Myanmar', ci: 'Ivory Coast', cd: 'DR Congo', cg: 'Republic of the Congo', ps: 'Palestine', tr: 'Turkey', cv: 'Cabo Verde', cz: 'Czechia', sz: 'Eswatini', vc: 'Saint Vincent and the Grenadines', va: 'Vatican City', mk: 'North Macedonia' };
+  const flagName = c => FIX[c] || region.of(c.toUpperCase()).replace('&', 'and').replace(/^St\. /, 'Saint ');
+  let code, score, ends, clock, used = new Set(), first;
+  let namer = false, queue = [];
+  const clockText = t => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+  const tally = () => namer ? `${score}/195` : `${score} FLAG${score === 1 ? '' : 'S'}`;
+  function flag() {
+    if (namer) { code = queue[0]; picture(code); $('f-input').value = ''; return; }
+    // every flag shown is remembered between games; the list only clears once all 195 have appeared
+    if (used.size >= TIERS6.flat().length) used = new Set();
+    const pool = first ? TIERS6.flat() : TIERS6.slice(Math.min(5, Math.floor(score / 3))).find(t => t.some(c => !used.has(c))) || TIERS6.flat();
+    const left = pool.filter(c => !used.has(c));
+    code = left[Math.floor(Math.random() * left.length)]; used.add(code); first = false;
+    try { localStorage.setItem('pangaea-flags-seen', JSON.stringify([...used])); } catch {}
+    picture(code);
+    $('f-input').value = '';
+  }
+  function finish() {
+    clearInterval(clock); $('f-input').disabled = $('f-skip').disabled = true; $('f-again').hidden = false;
+    if (namer) {
+      const took = Math.floor((Date.now() - ends) / 1000); let top = took;
+      try { top = Math.min(took, Number(localStorage.getItem('pangaea-namer')) || took); localStorage.setItem('pangaea-namer', top); } catch {}
+      $('f-time').textContent = clockText(took); $('f-msg').textContent = `ALL 195 NAMED IN ${clockText(took)}! BEST: ${clockText(top)}`; return;
+    }
+    let top = score;
+    try { top = Math.max(score, Number(localStorage.getItem('pangaea-flags')) || 0); localStorage.setItem('pangaea-flags', top); } catch {}
+    $('f-msg').textContent = `TIME! ${score} NAMED. BEST: ${top}. LAST FLAG: ${flagName(code).toUpperCase()}`;
+  }
+  function flags() {
+    clearInterval(clock); show('flags'); score = 0; first = true; ends = 0;
+    try { used = new Set(JSON.parse(localStorage.getItem('pangaea-flags-seen')) || [...used]); } catch {}
+    $('f-time').textContent = namer ? '0:00' : '1:00'; $('f-score').textContent = tally();
+    if (namer) queue = TIERS6.flat().map(c => [Math.random(), c]).sort().map(v => v[1]); $('f-msg').textContent = 'THE CLOCK STARTS WHEN THE FLAG APPEARS';
+    $('f-input').disabled = $('f-skip').disabled = false; $('f-again').hidden = true; flag(); $('f-input').focus();
+  }
+  async function picture(wanted) {
+    $('f-img').innerHTML = '';
+    try {
+      const reply = await fetch(`https://cdn.jsdelivr.net/npm/flag-icons@7.2.3/flags/4x3/${wanted}.svg`);
+      if (!reply.ok) throw new Error();
+      const art = await reply.text();
+      if (wanted !== code) return;   // skipped while loading
+      $('f-img').innerHTML = art.slice(art.indexOf('<svg'));
+    } catch { if (wanted === code) $('f-msg').textContent = 'FLAG DIDN’T LOAD. CHECK YOUR INTERNET OR TAP SKIP'; return; }
+    if (ends || $('flags').hidden) return;
+    $('f-msg').textContent = '';
+    if (namer) { ends = Date.now(); clock = setInterval(() => $('f-time').textContent = clockText(Math.floor((Date.now() - ends) / 1000)), 200); return; }
+    ends = Date.now() + 60000;   // the clock starts once the first flag is showing
+    clock = setInterval(() => { const t = Math.max(0, Math.ceil((ends - Date.now()) / 1000)); $('f-time').textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; if (!t) finish(); }, 200);
+  }
+  const answer = key => {
+    if (key && key === clean(flagName(code))) { ding(); score++;
+      const frame = $('f-img').parentElement; frame.classList.remove('yes'); void frame.offsetWidth; frame.classList.add('yes'); $('f-score').textContent = tally(); $('f-msg').textContent = flagName(code).toUpperCase() + ' ✓';
+      if (namer) { queue.shift(); if (!queue.length) { finish(); return true; } }
+      flag(); return true; }
+  };
+  $('f-input').oninput = () => answer(keyOf($('f-input').value));
+  $('f-input').onkeydown = e => { if (e.key === 'Enter' && !answer(fix($('f-input').value))) { bad(); $('f-msg').textContent = 'NOT THAT ONE. TRY AGAIN'; } };
+  $('f-skip').onclick = () => { if (namer) { queue.push(queue.shift()); $('f-msg').textContent = 'SKIPPED. IT WILL COME BACK'; } else $('f-msg').textContent = 'THAT WAS ' + flagName(code).toUpperCase(); flag(); $('f-input').focus(); };
+  $('f-input').addEventListener('keydown', e => { if (e.key === 'Tab' && !e.shiftKey && !$('f-skip').disabled) { e.preventDefault(); $('f-skip').click(); } });
+  $('f-skip').onpointerdown = e => e.preventDefault();   // tapping skip keeps the phone keyboard open
+  $('f-again').onclick = flags;
+  $('go-flags').onclick = () => { namer = false; flags(); };
+  $('go-namer').onclick = () => { namer = true; flags(); };
+
+})();
+</script>
+<div id="mini-tutor" class="tutor" role="dialog" aria-modal="true" aria-label="How to play" hidden><div class="sheet">
+  <button type="button" class="skip">SKIP</button><div class="art"></div><h2></h2><p class="text" aria-live="polite"></p><div class="dots"></div>
+  <nav><button type="button" class="back">BACK</button><button type="button" class="next">NEXT</button></nav>
+</div></div>
+<script>
+(() => {
+  const el = document.getElementById('mini-tutor'), q = s => el.querySelector(s);
+  const late = (text, i) => `<div class="box late" style="animation-delay:${i * .6}s;padding:6px 10px">${text}</div>`;
+  const GAMES = {
+    mystery: ['.atlas-btn', [
+      ['<svg viewBox="0 0 20 16" fill="#7A5644" stroke="#3D2A1E" stroke-width=".6"><path class="outline" d="M3 4l5-2 3 2 6 1-2 4 1 4-5-1-3 3-2-4-4-1z"/></svg>', 'MYSTERY LAND', 'A country’s outline fills the box. Name it in 7 guesses.'],
+      [late('PERU ✗', 0) + late('4,400 KM W', 1), 'FOLLOW THE CLUES', 'Each miss shows how far away the answer is and which way.'],
+      [late('2 MISSES: CONTINENT', 0) + late('4: A NEIGHBOUR', 1) + late('5: FIRST LETTER', 2), 'HINTS UNLOCK', 'Too easy or too hard? Tap UNLIMITED for more lands.']]],
+    flags: ['#go-flags', [
+      ['<svg class="wave" viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#3D2A1E" d="M1 0h1v12H1z"/><path fill="#8E1B32" d="M2 1h9v6H2z"/><path fill="#FFF6E4" d="M5 3h3v2H5z"/></svg><div class="box"><span class="type">PERU</span></div>', 'NAME THE FLAG', 'Type the country. The border glows green when you’re right.'],
+      ['<div class="dial"><span style="position:relative">60</span></div>', '60 SECONDS', 'Name as many as you can. Flags get harder as you score.'],
+      ['<div class="key">TAB ⇥</div>', 'STUCK? SKIP IT', 'Press TAB to skip, or tap SKIP FLAG. Press ENTER to autocorrect a typo.']]]
+  };
+  GAMES.namer = ['#go-namer', [
+    ['<svg class="wave" viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#3D2A1E" d="M1 0h1v12H1z"/><path fill="#4E6E73" d="M2 1h9v6H2z"/></svg><div class="box">0/195</div>', 'FLAG NAMER', 'Every flag in the world, one at a time. Name all 195.'],
+    ['<div class="dial"><b></b></div>', 'RACE THE CLOCK', 'The timer counts up. Finish as fast as you can and beat your best.'],
+    ['<div class="key">TAB ⇥</div>', 'STUCK? SKIP IT', 'Press TAB or tap SKIP FLAG. Skipped flags come back later.']]];
+  let game, at, done = false;
+  const seen = name => { try { return localStorage.getItem('pangaea-tutor-' + name); } catch { return null; } };
+  const shown = new Set();
+  function show() {
+    const slides = GAMES[game][1];
+    [q('.art').innerHTML, q('h2').textContent, q('.text').textContent] = slides[at];
+    q('.dots').innerHTML = slides.map((_, i) => `<i class="${i === at ? 'on' : ''}"></i>`).join('');
+    q('.back').style.visibility = at ? 'visible' : 'hidden';
+    q('.next').textContent = at < slides.length - 1 ? 'NEXT' : 'PLAY';
+  }
+  function close() {
+    el.hidden = true; shown.add(game);
+    try { localStorage.setItem('pangaea-tutor-' + game, '1'); } catch {}
+    document.querySelector(GAMES[game][0]).click();
+  }
+  document.addEventListener('click', e => {
+    const name = Object.keys(GAMES).find(n => e.target.closest(GAMES[n][0]));
+    if (!name || shown.has(name) || seen(name)) return;
+    e.stopPropagation(); game = name; at = 0; el.hidden = false; show(); q('.next').focus();
+  }, true);
+  q('.next').onclick = () => at < GAMES[game][1].length - 1 ? (at++, show()) : close();
+  q('.back').onclick = () => { at--; show(); };
+  q('.skip').onclick = close;
+})();
+</script>
+</body>
+</html>
